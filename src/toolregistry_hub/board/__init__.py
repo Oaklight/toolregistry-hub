@@ -7,6 +7,10 @@ The package ships three pieces:
 - :class:`BoardAdminExtension` — the admin panel tab (imported lazily by the
   standalone ``toolregistry-hub admin`` command, not from this module, so the
   package import stays free of admin-only code).
+
+The optional board -> Mansio reconciler lives in
+:mod:`toolregistry_hub.board.reconciler`. It is not imported here because it
+needs ``mansio-client``, which is not a dependency of the base hub package.
 """
 
 from .paths import ENV_VAR, resolve_db_path
