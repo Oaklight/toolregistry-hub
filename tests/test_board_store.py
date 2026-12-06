@@ -206,6 +206,27 @@ class TestProjects:
         assert result["deleted_entries"] == 2
         assert store.list_projects(include_archived=True) == []
 
+    def test_force_delete_exposes_the_retired_revision(self, store: BoardStore):
+        store.create_project("Kanban", key="KAN")
+        store.create_entry("KAN", "one")
+        store.archive_project("KAN", force=True)
+
+        retired = store.list_retired_projects()
+
+        assert len(retired) == 1
+        assert retired[0]["key"] == "KAN"
+        assert retired[0]["next_seq"] == 2
+        assert retired[0]["retired_at"]
+
+    def test_recreate_removes_the_retired_key(self, store: BoardStore):
+        store.create_project("Kanban", key="KAN")
+        store.archive_project("KAN", force=True)
+        assert store.list_retired_projects()
+
+        store.create_project("Kanban again", key="KAN")
+
+        assert store.list_retired_projects() == []
+
     def test_unknown_project(self, store: BoardStore):
         with pytest.raises(BoardNotFound):
             store.get_project("NOPE")

@@ -698,6 +698,31 @@ class BoardStore:
                 "updated_at": row["updated_at"],
             }
 
+    def list_retired_projects(self) -> list[dict[str, Any]]:
+        """Return force-deleted project keys and their retirement time.
+
+        A retired key is removed again when a project with that key is
+        recreated.  The rows stay read-only for consumers such as the board
+        reconciler, which needs ``retired_at`` to build a unique
+        ``#deleted@<retired_at>`` event key.
+
+        Returns:
+            One record per retired key: ``key``, ``next_seq`` and
+            ``retired_at``, ordered by key.
+        """
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT key, next_seq, retired_at FROM retired_projects ORDER BY key"
+            ).fetchall()
+            return [
+                {
+                    "key": row["key"],
+                    "next_seq": int(row["next_seq"]),
+                    "retired_at": row["retired_at"],
+                }
+                for row in rows
+            ]
+
     def rename_project(self, key: str, name: str) -> dict[str, Any]:
         """Rename a project.
 
