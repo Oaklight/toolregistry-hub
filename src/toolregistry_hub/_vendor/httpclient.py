@@ -1,5 +1,5 @@
 # /// zerodep
-# version = "0.7.3"
+# version = "0.8.0"
 # deps = []
 # tier = "subsystem"
 # category = "network"
@@ -76,6 +76,7 @@ import base64
 import hashlib
 import http.client
 import http.cookies
+import io
 import ipaddress
 import json as _json
 import logging
@@ -83,13 +84,21 @@ import os
 import select
 import socket
 import ssl
+import stat
 import struct
 import threading
 import time
 import warnings
 import weakref
 import zlib
-from collections.abc import AsyncIterator, Callable, Iterator, Sequence
+from collections.abc import (
+    AsyncIterable,
+    AsyncIterator,
+    Callable,
+    Iterable,
+    Iterator,
+    Sequence,
+)
 from typing import IO, Any
 from urllib.parse import quote, urlencode, urljoin, urlparse
 
@@ -106,6 +115,7 @@ __all__ = [
     "HTTPError",
     "TooManyRedirects",
     "HttpConnectionError",
+    "HttpBodyNotReplayableError",
     "HttpTimeoutError",
     "ResponseTooLargeError",
     "DecompressionError",
@@ -371,6 +381,17 @@ class HttpConnectionError(HttpClientError):
         self.port = port
         self.message = message
         super().__init__(message)
+
+
+class HttpBodyNotReplayableError(HttpConnectionError):
+    """Raised when a redirect or retry needs to resend a one-shot body.
+
+    A streaming ``data=`` source (a file-like object or an iterable) is
+    consumed while it is sent.  If it supports ``seek(0)`` it is rewound and
+    resent; otherwise there is nothing left to resend, and silently sending
+    an empty body would corrupt the retried/redirected request instead of
+    failing loudly.
+    """
 
 
 class HttpTimeoutError(HttpClientError):
@@ -2112,6 +2133,27 @@ def _parse_url(url: str) -> tuple[str, str, int, str, bool]:
     return parsed.scheme, host, port, path, is_https
 
 
+def _authority(host: str, port: int | None = None) -> str:
+    """Format ``host[:port]`` for an authority, bracketing IPv6 literals.
+
+    ``urlparse().hostname`` strips the brackets from an IP literal, but RFC
+    3986 section 3.2.2 requires them in a URI authority.  ``http.client``
+    brackets them on the sync path, so this keeps the async path equal.
+    """
+    host_part = f"[{host}]" if ":" in host and not host.startswith("[") else host
+    return host_part if port is None else f"{host_part}:{port}"
+
+
+def _host_header_value(host: str, port: int, is_https: bool) -> str:
+    """Return the ``Host`` header value for an origin request.
+
+    The port is included only when it is not the scheme default
+    (RFC 7230 section 5.4), matching ``http.client``.
+    """
+    default_port = 443 if is_https else 80
+    return _authority(host) if port == default_port else _authority(host, port)
+
+
 # -- Shared request preparation helpers --
 
 
@@ -2143,13 +2185,13 @@ def _prepare_request(
     method: str,
     url: str,
     headers: dict[str, str] | None,
-    data: bytes | str | dict[str, str] | None,
+    data: "bytes | str | dict[str, str] | _StreamBody | None",
     json_data: Any,
     files: dict[str, Any] | list[tuple[str, Any]] | None,
     params: dict[str, Any] | None,
     auth: tuple[str, str] | Auth | None,
     cookies: dict[str, str] | None = None,
-) -> tuple[str, bytes | None, CaseInsensitiveDict, Auth | None]:
+) -> "tuple[str, bytes | _StreamBody | None, CaseInsensitiveDict, Auth | None]":
     """Build URL, encode body, assemble headers, and normalize auth.
 
     Shared by _sync_request and _async_request (Phases 1-3).
@@ -2164,8 +2206,15 @@ def _prepare_request(
     All keys are normalised to lowercase via :class:`CaseInsensitiveDict`;
     no duplicate header names are ever emitted.
 
+    A streaming body (anything other than ``bytes``/``None``) gets a
+    ``Content-Length`` only when its length can be determined without
+    reading it; otherwise no length header is set here at all. The sync
+    transport leaves that body to stdlib's own chunked-encoding; the async
+    transport decides chunking for itself from the same "no length known"
+    signal, since it does not have stdlib's help.
+
     Returns:
-        (final_url, body_bytes, request_headers, auth_object).
+        (final_url, body, request_headers, auth_object).
     """
     url = _build_url(url, params)
     body, content_type = _prepare_body(data, json_data, files)
@@ -2180,7 +2229,12 @@ def _prepare_request(
     if content_type:
         _headers_set_default(req_headers, "Content-Type", content_type)
     if body is not None:
-        _headers_set_default(req_headers, "Content-Length", str(len(body)))
+        if isinstance(body, bytes):
+            _headers_set_default(req_headers, "Content-Length", str(len(body)))
+        else:
+            length = _known_stream_length(body)
+            if length is not None:
+                _headers_set_default(req_headers, "Content-Length", str(length))
 
     # Cookies — serialised as a single Cookie header (user header wins)
     if cookies:
@@ -2323,10 +2377,39 @@ def _strip_redirect_credentials(
         req_headers.pop(name, None)
 
 
+def _rewind_body_for_replay(
+    body: "bytes | _StreamBody | None",
+) -> "bytes | _StreamBody | None":
+    """Rewind a streaming body before a redirect or retry resends it.
+
+    A ``bytes``/``None`` body is reused as-is, exactly as before this
+    feature existed — zero risk for the overwhelmingly common case. A
+    streaming body was (at least partly) consumed by the first send
+    attempt, so it must be rewound to be resent at all; one that cannot
+    prove it is seekable is not guessed at, it is refused outright, since
+    silently resending an empty/partial body is a worse failure mode than
+    raising.
+
+    Raises:
+        HttpBodyNotReplayableError: The body is a stream with no usable
+            ``seek``.
+    """
+    if body is None or isinstance(body, bytes):
+        return body
+    seekable = getattr(body, "seekable", None)
+    if (seekable is None or seekable()) and hasattr(body, "seek"):
+        body.seek(0)
+        return body
+    raise HttpBodyNotReplayableError(
+        "Request body is a one-shot stream and cannot be resent for a "
+        "redirect or retry; pass a seekable file object to allow replay."
+    )
+
+
 def _compute_redirect(
     status: int,
     method: str,
-    body: bytes | None,
+    body: "bytes | _StreamBody | None",
     req_headers: CaseInsensitiveDict,
     resp_headers: dict[str, str],
     scheme: str,
@@ -2335,7 +2418,7 @@ def _compute_redirect(
     url: str,
     redirects: int,
     max_redirects: int,
-) -> tuple[str, str, bytes | None]:
+) -> "tuple[str, str, bytes | _StreamBody | None]":
     """Compute the redirect target and adjust method, body and headers.
 
     Resolves relative ``Location`` values, converts the method for 303 and
@@ -2368,6 +2451,7 @@ def _compute_redirect(
         new_body = None
         req_headers.pop("Content-Type", None)
         req_headers.pop("Content-Length", None)
+        req_headers.pop("Transfer-Encoding", None)
     _strip_redirect_credentials(req_headers, url, new_url)
     return new_url, new_method, new_body
 
@@ -2606,12 +2690,12 @@ def _sync_connect_via_proxy(
 
     # CONNECT tunnel for HTTPS through proxy
     tunnel_conn = http.client.HTTPConnection(proxy_host, proxy_port, timeout=timeout)
-    connect_headers: dict[str, str] = {"Host": f"{host}:{port}"}
+    connect_headers: dict[str, str] = {"Host": _authority(host, port)}
     if proxy_user and proxy_pass:
         connect_headers["Proxy-Authorization"] = _proxy_auth_header(
             proxy_user, proxy_pass
         )
-    tunnel_conn.request("CONNECT", f"{host}:{port}", headers=connect_headers)
+    tunnel_conn.request("CONNECT", _authority(host, port), headers=connect_headers)
     tunnel_resp = tunnel_conn.getresponse()
     if tunnel_resp.status != 200:
         tunnel_conn.close()
@@ -3075,7 +3159,25 @@ def _sync_request(
 
             try:
                 try:
-                    conn.request(method, request_path, body=body, headers=req_headers)
+                    chunked = (
+                        req_headers.get("transfer-encoding", "").lower() == "chunked"
+                    )
+                    if not chunked and (
+                        body is not None
+                        and not isinstance(body, bytes)
+                        and "content-length" not in req_headers
+                    ):
+                        chunked = True
+                        _headers_set_default(
+                            req_headers, "Transfer-Encoding", "chunked"
+                        )
+                    conn.request(
+                        method,
+                        request_path,
+                        body=body,
+                        headers=req_headers,
+                        encode_chunked=chunked,
+                    )
                     resp = conn.getresponse()
                     resp_version = resp.version
                     _emit_timing(on_timing, timing_start, "headers_received")
@@ -3099,6 +3201,7 @@ def _sync_request(
                         conn.close()
                     except Exception:
                         pass
+                    body = _rewind_body_for_replay(body)
                     continue
                 raw_headers = resp.getheaders()
                 accumulated_set_cookies.extend(
@@ -3125,6 +3228,7 @@ def _sync_request(
                     )
                     same_origin = same_origin and _origin(url) == credential_origin
                     redirects += 1
+                    body = _rewind_body_for_replay(body)
                     continue
 
                 if _should_attempt_digest(
@@ -3137,6 +3241,7 @@ def _sync_request(
                     )
                     _digest_attempted = True
                     conn.close()
+                    body = _rewind_body_for_replay(body)
                     continue
 
                 result, close_conn = _build_sync_response(
@@ -3363,8 +3468,8 @@ async def _async_connect_via_proxy_tunnel(
         asyncio.open_connection(proxy_host, proxy_port),
         timeout=timeout,
     )
-    connect_line = f"CONNECT {host}:{port} HTTP/1.1\r\n"
-    connect_headers = f"Host: {host}:{port}\r\n"
+    connect_line = f"CONNECT {_authority(host, port)} HTTP/1.1\r\n"
+    connect_headers = f"Host: {_authority(host, port)}\r\n"
     if proxy_user and proxy_pass:
         connect_headers += (
             f"Proxy-Authorization: {_proxy_auth_header(proxy_user, proxy_pass)}\r\n"
@@ -3580,10 +3685,91 @@ async def _async_acquire_connection(
         ) from exc
 
 
+_STREAM_WRITE_BLOCKSIZE = 65536
+_STREAM_WRITE_COALESCE_THRESHOLD = 262144
+
+
+async def _iter_stream_body_blocks(
+    body: "_StreamBody", blocksize: int = _STREAM_WRITE_BLOCKSIZE
+) -> AsyncIterator[bytes]:
+    """Yield fixed-size blocks from a sync file-like, sync iterable, or
+    async iterable body without blocking the event loop.
+
+    A sync ``.read()``/``next()`` call is offloaded to the default executor;
+    an async iterable is awaited directly.
+    """
+    loop = asyncio.get_event_loop()
+    dynamic: Any = body
+    if hasattr(dynamic, "read"):
+        while True:
+            chunk: bytes = await loop.run_in_executor(None, dynamic.read, blocksize)
+            if not chunk:
+                return
+            yield chunk
+    elif isinstance(dynamic, (AsyncIterator, AsyncIterable)):
+        async for chunk in dynamic:
+            if chunk:
+                yield chunk
+    else:
+        it = iter(dynamic)
+
+        def _next() -> bytes | None:
+            try:
+                return next(it)
+            except StopIteration:
+                return None
+
+        while True:
+            chunk = await loop.run_in_executor(None, _next)
+            if chunk is None:
+                return
+            if chunk:
+                yield chunk
+
+
+async def _write_body_async(
+    writer: asyncio.StreamWriter,
+    body: "bytes | _StreamBody | None",
+    chunked: bool,
+    timeout: float,
+) -> None:
+    """Write a request body to the async transport.
+
+    ``bytes``/``None`` is written exactly as before this feature existed —
+    one ``write()`` plus one ``drain()``, same timeout semantics. A
+    streaming body is written in bounded blocks, framed as chunked transfer
+    encoding (mirroring the ``_aiter_chunked`` read-side parser in reverse,
+    so it stays wire-compatible with httpserver's chunked reader) when
+    *chunked* is set, or raw otherwise (a known-length stream); ``drain()``
+    is coalesced rather than called per block to avoid a syscall per chunk
+    on a large upload.
+    """
+    if body is None or isinstance(body, bytes):
+        if body:
+            writer.write(body)
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
+        return
+    pending = 0
+    async for chunk in _iter_stream_body_blocks(body):
+        if chunked:
+            writer.write(f"{len(chunk):x}\r\n".encode("latin-1") + chunk + b"\r\n")
+        else:
+            writer.write(chunk)
+        pending += len(chunk)
+        if pending >= _STREAM_WRITE_COALESCE_THRESHOLD:
+            await asyncio.wait_for(writer.drain(), timeout=timeout)
+            pending = 0
+    if chunked:
+        writer.write(b"0\r\n\r\n")
+    await asyncio.wait_for(writer.drain(), timeout=timeout)
+
+
 def _build_raw_http_request(
     method: str,
     request_path: str,
     host: str,
+    port: int,
+    is_https: bool,
     req_headers: dict[str, str],
     use_pool: bool,
     use_proxy: bool,
@@ -3594,6 +3780,11 @@ def _build_raw_http_request(
         method: HTTP method.
         request_path: The request path or full URL (for proxy).
         host: Target hostname.
+        port: Target port from the URL; part of the ``Host`` header when it
+            is not the scheme default (RFC 7230 section 5.4).  Under a
+            proxy the socket port is the proxy's, not this one.
+        is_https: Whether the request is over TLS, which sets the default
+            port for the ``Host`` header.
         req_headers: Request headers dict.
         use_pool: Whether connection pooling is active.
         use_proxy: Whether a proxy is being used.
@@ -3603,8 +3794,10 @@ def _build_raw_http_request(
     """
     request_line = f"{method} {request_path} HTTP/1.1\r\n"
     # Emit Host first (RFC 7230 §5.4). req_headers is a CaseInsensitiveDict
-    # so the 'in' check is O(1) and case-insensitive.
-    header_lines = "" if "host" in req_headers else f"Host: {host}\r\n"
+    # so the 'in' check is O(1) and case-insensitive.  A non-default port is
+    # included and IPv6 literals are bracketed, matching http.client.
+    host_header = _host_header_value(host, port, is_https)
+    header_lines = "" if "host" in req_headers else f"Host: {host_header}\r\n"
     for k, v in req_headers.items():
         header_lines += f"{k}: {v}\r\n"
     if (not use_pool or use_proxy) and "connection" not in req_headers:
@@ -3804,18 +3997,26 @@ async def _async_request(
         resp_headers: dict[str, str] = {}
         try:
             try:
+                chunked = req_headers.get("transfer-encoding", "").lower() == "chunked"
+                if not chunked and (
+                    body is not None
+                    and not isinstance(body, bytes)
+                    and "content-length" not in req_headers
+                ):
+                    chunked = True
+                    _headers_set_default(req_headers, "Transfer-Encoding", "chunked")
                 raw_request = _build_raw_http_request(
                     method,
                     request_path,
                     host,
+                    port,
+                    is_https,
                     req_headers,
                     use_pool=bool(pool),
                     use_proxy=bool(proxy),
                 )
                 writer.write(raw_request)
-                if body:
-                    writer.write(body)
-                await asyncio.wait_for(writer.drain(), timeout=timeout)
+                await _write_body_async(writer, body, chunked, timeout)
 
                 (
                     status,
@@ -3845,6 +4046,7 @@ async def _async_request(
                 pool = None
                 close_writer = False
                 await _async_close_writer_silent(writer)
+                body = _rewind_body_for_replay(body)
                 continue
             accumulated_set_cookies.extend(iter_set_cookies)
 
@@ -3872,6 +4074,7 @@ async def _async_request(
                 )
                 same_origin = same_origin and _origin(url) == credential_origin
                 redirects += 1
+                body = _rewind_body_for_replay(body)
                 continue
 
             if _should_attempt_digest(
@@ -3891,6 +4094,7 @@ async def _async_request(
                 _digest_attempted = True
                 await _async_close_writer_silent(writer)
                 close_writer = False
+                body = _rewind_body_for_replay(body)
                 continue
 
             if stream:
@@ -3965,11 +4169,14 @@ async def _async_request(
 # ── Request Building helpers (multipart, headers) ──
 
 
+_StreamBody = IO[bytes] | Iterator[bytes] | AsyncIterator[bytes]
+
+
 def _prepare_body(
-    data: bytes | str | dict[str, str] | None = None,
+    data: bytes | str | dict[str, str] | _StreamBody | None = None,
     json: Any = None,
     files: dict[str, Any] | list[tuple[str, Any]] | None = None,
-) -> tuple[bytes | None, str | None]:
+) -> tuple[bytes | _StreamBody | None, str | None]:
     """Prepare request body and content-type header.
 
     Priority: json > files > data.
@@ -3977,8 +4184,16 @@ def _prepare_body(
     as text parts in the multipart body. When data is a dict without files,
     it is URL-encoded as application/x-www-form-urlencoded.
 
+    A file-like object (anything with ``.read``) or a sync/async iterable of
+    ``bytes`` chunks (a list or tuple of chunks included) passes through
+    unread: the caller gets to stream a large upload without this module
+    materializing it into one ``bytes`` object first. ``bytes``, ``str``,
+    ``dict``, ``bytearray`` and ``memoryview`` all have dedicated branches
+    above and never reach the generic iterable branch.
+
     Returns:
-        (body_bytes, content_type) tuple.
+        (body, content_type) tuple.  ``body`` is the stream source itself
+        when one was given, otherwise ``bytes`` or ``None`` as before.
     """
     if json is not None:
         try:
@@ -4000,7 +4215,48 @@ def _prepare_body(
         return data.encode("utf-8"), "application/x-www-form-urlencoded"
     if isinstance(data, bytes):
         return data, "application/octet-stream"
+    if isinstance(data, (bytearray, memoryview)):
+        # Already fully in memory, unlike a lazy stream source -- send it
+        # the same way a bytes body is sent, with a correct byte-length
+        # Content-Length, instead of letting it fall into the chunk-iterable
+        # branch below where iterating yields ints, not bytes.
+        return bytes(data), "application/octet-stream"
+    if data is not None and hasattr(data, "read"):
+        return data, "application/octet-stream"
+    if isinstance(data, (AsyncIterator, AsyncIterable, Iterator, Iterable)):
+        return data, "application/octet-stream"
     return None, None
+
+
+def _known_stream_length(body: _StreamBody) -> int | None:
+    """Best-effort byte length of a seekable body, or ``None`` when unknowable.
+
+    Only a real byte buffer's remaining size is meaningful here: ``len()``
+    on a chunk iterable (e.g. a ``list``/``tuple`` of ``bytes`` pieces or a
+    generator) counts items, not bytes, so it is never used as a fallback --
+    doing so previously sent a wrong ``Content-Length`` and silently
+    truncated the body. Tries a real file's size minus its current position
+    first (guarded to a regular file, since a pipe/socket/character device
+    reports a ``st_size`` that is not the remaining byte count), then a
+    ``seek(0, 2)``/``tell()`` probe for a seekable non-file buffer such as
+    ``io.BytesIO``, restoring the original position afterward. ``body`` is
+    duck-typed here, not one of the concrete protocols in ``_StreamBody``,
+    so this goes through ``Any`` on purpose.
+    """
+    dynamic: Any = body
+    try:
+        st = os.fstat(dynamic.fileno())
+        if stat.S_ISREG(st.st_mode):
+            return st.st_size - dynamic.tell()
+    except (OSError, AttributeError, io.UnsupportedOperation, ValueError):
+        pass
+    try:
+        pos = dynamic.tell()
+        end = dynamic.seek(0, 2)
+        dynamic.seek(pos)
+        return end - pos
+    except (OSError, AttributeError, io.UnsupportedOperation, ValueError):
+        return None
 
 
 def _read_file_content(value: bytes | IO[bytes]) -> bytes:
