@@ -134,7 +134,7 @@ The Web Fetch tool uses a multi-stage extraction approach with **content quality
 2. **Readability Extraction**: Mozilla Readability-style article scoring to identify and extract main content
 3. **Soup Parsing**: Lightweight HTML parsing with CSS selector fallback using zerodep soup (zero external dependencies)
 4. **VeilRender Remote Browser** *(optional)*: REST-based remote browser rendering via a self-hosted VeilRender service (`POST /render`). Positioned before CDP; only active when `VEILRENDER_ENDPOINT` is configured. The `veilrender` strategy is hidden from the `strategy` parameter annotation when unconfigured.
-5. **CDP Browser Rendering** *(optional)*: Self-hosted headless browser rendering via Chrome DevTools Protocol for SPA pages (requires `CDP_ENDPOINT` configuration)
+5. **CDP Browser Rendering** *(optional)*: Rendering SPA pages in a caller-managed browser via Chrome DevTools Protocol (requires `CDP_ENDPOINT` configuration)
 6. **Jina Reader (Fallback)**: External API with multi-engine retry (`browser` → `cf-browser-rendering`) for JavaScript rendering (SPA support)
 
 The tool minimises HTTP round-trips: if Cloudflare Content Negotiation returns `text/html` instead of markdown (the common case), the response body is preserved and passed directly to the Readability/Soup extraction pipeline - no redundant second request is made. Both local strategies share this single HTML copy. When readability produces a high-confidence result (score ≥ 100 and text ≥ 2 000 characters), the soup pass is **skipped entirely**, saving 30-180 ms depending on document size. Otherwise the tool compares results from both strategies and picks the better one. If local extraction is insufficient and a CDP endpoint is configured, the tool renders the page in a headless browser and re-extracts content from the rendered HTML. If CDP is unavailable or still produces insufficient content, it falls back to Jina Reader.
@@ -269,9 +269,24 @@ When local extraction produces insufficient content (SPA shell or too short) and
 
 **Configuration:**
 
-- Set `CDP_ENDPOINT` environment variable (e.g., `ws://localhost:9222`) or pass `cdp_endpoint` to the `Fetch()` constructor
-- The CDP stage is **entirely optional** — if unconfigured, the tool skips directly to Jina Reader
-- A CDP page above the size limit raises `FetchError`; every other CDP error is caught silently, so a failed CDP attempt never breaks the pipeline
+- Set `CDP_ENDPOINT` or pass `cdp_endpoint` to `Fetch()`. For local Chrome, `ws://localhost:9222` lets the client discover the debugger URL. For a hosted browser, supply the complete browser-level `wss://` URL with its original path and query string. For example, [Cloudbrowser's virtual browser setup](https://cloudbrowser.tv/virtual-browser#virtual-browser-automation) shows where to create a CDP URL.
+- Keep authenticated endpoints in your runtime secret configuration. Fetch creates and closes its own tab in the supplied browser's default context. Use a dedicated browser profile so other tabs and accounts stay separate from the fetch job.
+- With `strategy="auto"`, the CDP stage is optional. An unavailable or insufficient CDP result can fall through to Jina Reader while time remains. The existing outbound policy and page-size limit still apply.
+
+To check the CDP stage directly, set `CDP_ENDPOINT` in the process environment, then run this against a public page you expect the browser to render:
+
+```python
+from toolregistry_hub.fetch import Fetch
+
+result = Fetch(cache_ttl=0).fetch_content(
+    "https://demo.playwright.dev/todomvc/", timeout=20, strategy="cdp"
+)
+if not result.get("content"):
+    raise RuntimeError("CDP returned no extractable content")
+print(result["content"])
+```
+
+An explicit `cdp` request reports the chosen strategy even when extraction returns an empty result. Check `content` to confirm that the browser stage produced text.
 
 ### VeilRender Remote Browser
 
@@ -552,7 +567,7 @@ if is_valid:
 
 ### Technical Limitations
 
-- **JavaScript-heavy sites**: Handled via CDP Browser Rendering (self-hosted) or Jina Reader's multi-engine retry (`browser` → `cf-browser-rendering`) with `X-Wait-For-Selector` for dynamic content, but some complex SPAs may still not render fully
+- **JavaScript-heavy sites**: Handled via CDP Browser Rendering or Jina Reader's multi-engine retry (`browser` → `cf-browser-rendering`) with `X-Wait-For-Selector` for dynamic content, but some complex SPAs may still not render fully
 - **Authentication**: Cannot access password-protected content
 - **Binary content**: URLs pointing to images, PDFs, archives, and other binary formats are rejected early with `FetchError` - the tool only extracts text-based content
 - **Large files**: Very large pages may timeout or be truncated
