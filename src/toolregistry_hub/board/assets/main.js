@@ -34,6 +34,12 @@ const STRINGS = {
         'board.linksHint': 'Comma separated http(s) URLs',
         'board.titleRequired': 'A title is required',
         'board.unassigned': 'Unassigned',
+        'board.detailTitle': 'Details',
+        'board.externalLink': 'Tracking link',
+        'board.body': 'Body',
+        'board.tags': 'Tags',
+        'board.shortDesc': 'Summary',
+        'board.noContent': 'No content',
     },
     zh: {
         'board.projects': '项目',
@@ -61,6 +67,10 @@ const STRINGS = {
         'board.linksHint': '逗号分隔的 http(s) 链接',
         'board.titleRequired': '标题不能为空',
         'board.unassigned': '未指派',
+        'board.emptyTitle': '\u5148\u521b\u5efa\u4e00\u4e2a\u9879\u76ee',
+        'board.emptyDesc': '\u9879\u76ee\u7528\u6765\u5206\u7ec4\u4f60\u7684\u5de5\u4f5c\u3002\u521b\u5efa\u540e\u53ef\u5728\u5404\u5217\u4e2d\u6dfb\u52a0\u5361\u7247\u3002',
+        'board.emptyStep1': '\u65b0\u5efa\u9879\u76ee',
+        'board.emptyStep2': '\u65b0\u5efa\u6761\u76ee',
     },
 };
 
@@ -132,7 +142,10 @@ function actionHandlers() {
             refresh();
         },
         'new-project': async () => {
-            const name = window.prompt(t('board.projectPrompt'));
+            const name = await new Promise((resolve) => {
+                if (typeof showPrompt === 'function') showPrompt(t('board.projectPrompt'), '', resolve);
+                else resolve(window.prompt(t('board.projectPrompt')));
+            });
             if (!name || !name.trim()) return;
             try {
                 const created = await client.post('/projects', { name: name.trim() });
@@ -145,17 +158,19 @@ function actionHandlers() {
             }
         },
         refresh: () => refresh(),
+        'open-detail': (node) => openDetail(node.dataset.ref),
         'start-edit': (node) => {
             const entry = findEntry(node.dataset.ref);
             state.editing = { mode: 'edit', entry };
-            render();
+            openFormModal(entryForm(entry, entry.status));
         },
         'start-create': (node) => {
             state.editing = { mode: 'create', status: node.dataset.status };
-            render();
+            openFormModal(entryForm(null, node.dataset.status));
         },
         cancel: () => {
             state.editing = null;
+            closeFormModal();
             render();
         },
         save: (node) => {
@@ -164,7 +179,11 @@ function actionHandlers() {
         },
         remove: async (node) => {
             const ref = node.dataset.ref;
-            if (!window.confirm(t('board.confirmDelete', { id: ref }))) return;
+            const ok = await new Promise((resolve) => {
+                if (typeof showConfirm === 'function') showConfirm(t('board.delete'), t('board.confirmDelete', { id: ref }), () => resolve(true), 'danger');
+                else resolve(window.confirm(t('board.confirmDelete', { id: ref })));
+            });
+            if (!ok) return;
             try {
                 await client.delete('/entries/' + encodeURIComponent(ref));
                 await refresh();
@@ -196,7 +215,8 @@ function findEntry(ref) {
 }
 
 async function saveEntry(mode) {
-    const form = root.querySelector('[data-form="' + mode + '"]');
+    const form = document.querySelector('#board-detail-overlay [data-form="' + mode + '"]')
+        || root.querySelector('[data-form="' + mode + '"]');
     if (!form) return;
     const value = (name) => (form.querySelector('[name="' + name + '"]') || {}).value || '';
     const title = value('title').trim();
@@ -223,6 +243,7 @@ async function saveEntry(mode) {
         }
         state.editing = null;
         state.error = '';
+        closeFormModal();
         await refresh();
     } catch (error) {
         state.error = t('board.error', { message: error.message });
@@ -350,7 +371,7 @@ function entryForm(entry, status) {
             placeholder: t('board.labelsHint'),
         }),
         field('assignee', t('board.assignee'), entry ? entry.assignee || '' : ''),
-        field('links', t('board.links'), entry ? (entry.links || []).join(', ') : '', {
+        field('links', t('board.externalLink'), entry ? (entry.links || []).join(', ') : '', {
             placeholder: t('board.linksHint'),
         }),
         el('div', { class: 'board-form-actions' }, [
@@ -361,48 +382,113 @@ function entryForm(entry, status) {
 }
 
 function card(entry) {
-    const editing = state.editing && state.editing.mode === 'edit'
-        && state.editing.entry && state.editing.entry.id === entry.id;
-    if (editing) {
-        return el('article', { class: 'board-card board-card-editing' }, [entryForm(entry, entry.status)]);
-    }
     const meta = [];
     if (entry.due) meta.push(el('span', { class: 'board-chip', text: entry.due }));
-    meta.push(el('span', { class: 'board-chip board-priority-' + entry.priority, text: entry.priority }));
     if (entry.assignee) meta.push(el('span', { class: 'board-chip', text: '@' + entry.assignee }));
     (entry.labels || []).forEach((label) => meta.push(el('span', { class: 'board-chip board-label', text: label })));
-    return el('article', { class: 'board-card', 'data-ref': entry.id }, [
+    const shortDesc = entry.content ? (entry.content.length > 80 ? entry.content.slice(0, 80) + '…' : entry.content) : '';
+    const ext = (entry.links || [])[0] || entry.external_url || '';
+    return el('article', { class: 'board-card', 'data-ref': entry.id, 'data-action': 'open-detail', 'data-ref': entry.id }, [
         el('div', { class: 'board-card-head' }, [
             el('span', { class: 'board-ref', text: entry.id }),
+            el('span', { class: 'board-chip board-priority-' + entry.priority, text: entry.priority }),
             el('div', { class: 'board-card-actions' }, [
                 el('button', { class: 'btn btn-link', 'data-action': 'start-edit', 'data-ref': entry.id, text: t('board.edit') }),
                 el('button', { class: 'btn btn-link board-danger', 'data-action': 'remove', 'data-ref': entry.id, text: t('board.delete') }),
             ]),
         ]),
         el('h4', { class: 'board-card-title', text: entry.title }),
-        entry.content ? el('p', { class: 'board-card-content', text: entry.content }) : null,
+        shortDesc ? el('p', { class: 'board-card-content board-card-short', text: shortDesc }) : null,
         el('div', { class: 'board-card-meta' }, meta),
-        el('div', { class: 'board-card-links' }, (entry.links || []).map((link) =>
-            el('a', { href: link, target: '_blank', rel: 'noopener noreferrer', text: link })
-        )),
-        el('label', { class: 'board-move' }, [
-            el('span', { text: t('board.status') }),
-            el('select', { 'data-action': 'move-status', 'data-ref': entry.id }, COLUMNS.map((status) =>
-                el('option', {
-                    value: status,
-                    text: COLUMN_LABELS[state.lang][status],
-                    selected: status === entry.status,
-                })
-            )),
-        ]),
+        ext ? el('a', { class: 'board-ext-link', href: ext, target: '_blank', rel: 'noopener noreferrer', text: ext.replace(/^https?:\/\//, '').slice(0, 40), onclick: 'event.stopPropagation()' }) : null,
     ]);
 }
 
+
+window.openDetail = openDetail;
+window.closeDetail = closeDetail;
+function _overlay() {
+    let overlay = document.getElementById('board-detail-overlay');
+    if (!overlay) {
+        overlay = el('div', { id: 'board-detail-overlay', class: 'board-detail-overlay' });
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) { closeDetail(); return; }
+            const target = e.target.closest('[data-action]');
+            if (!target || target.tagName === 'SELECT') return;
+            const handler = actionHandlers()[target.dataset.action];
+            if (!handler) return;
+            if (target.dataset.action === 'save') e.preventDefault();
+            handler(target, e);
+        });
+        overlay.addEventListener('change', (e) => {
+            const target = e.target.closest('[data-action]');
+            if (!target) return;
+            const handler = actionHandlers()[target.dataset.action];
+            if (handler) handler(target, e);
+        });
+        overlay.addEventListener('submit', (e) => {
+            const form = e.target.closest('form[data-form]');
+            if (!form) return;
+            e.preventDefault();
+            saveEntry(form.dataset.form);
+        });
+        document.body.appendChild(overlay);
+    }
+    return overlay;
+}
+
+function closeDetail() {
+    const o = document.getElementById('board-detail-overlay');
+    if (o) o.classList.remove('open');
+}
+
+function closeFormModal() {
+    const o = document.getElementById('board-detail-overlay');
+    if (o) o.classList.remove('open');
+}
+
+function openFormModal(formNode) {
+    const overlay = _overlay();
+    overlay.dataset.mode = 'form';
+    overlay.replaceChildren(el('div', { class: 'board-detail board-form-modal' }, [
+        el('div', { class: 'board-modal-head' }, [
+            el('h3', { text: state.editing && state.editing.mode === 'edit' ? t('board.edit') : t('board.add') }),
+            el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-action': 'cancel', text: '\u00d7' }),
+        ]),
+        formNode,
+    ]));
+    overlay.classList.add('open');
+    const input = overlay.querySelector('input[name="title"]');
+    if (input) setTimeout(() => input.focus(), 30);
+}
+
+function openDetail(ref) {
+    const entry = findEntry(ref);
+    if (!entry) return;
+    const overlay = _overlay();
+    overlay.dataset.mode = 'detail';
+    const ext = (entry.links||[])[0] || entry.external_url || '';
+    overlay.replaceChildren(el('div', { class: 'board-detail' }, [
+        el('header', { class: 'board-detail-head' }, [
+            el('span', { class: 'board-ref', text: entry.id }),
+            el('span', { class: 'board-chip board-priority-' + entry.priority, text: entry.priority }),
+            el('span', { class: 'board-chip', text: COLUMN_LABELS[state.lang][entry.status] || entry.status }),
+            el('button', { class: 'btn btn-secondary btn-sm', 'data-action': 'cancel', text: '\u00d7', style: 'margin-left:auto;font-size:16px;padding:2px 8px;' }),
+        ]),
+        el('h3', { text: entry.title, style: 'margin:8px 0 4px;' }),
+        entry.content ? el('p', { class: 'board-detail-body', text: entry.content }) : el('p', { class: 'text-muted', text: t('board.noContent') }),
+        (entry.labels||[]).length ? el('div', { class: 'board-detail-tags' }, (entry.labels||[]).map(l => el('span', { class: 'board-chip board-label', text: l }))) : null,
+        ext ? el('a', { class: 'board-ext-link', href: ext, target: '_blank', rel: 'noopener noreferrer', text: ext }) : null,
+        el('div', { style: 'margin-top:12px;display:flex;gap:8px;' }, [
+            el('button', { class: 'btn', 'data-action': 'start-edit', 'data-ref': entry.id, text: t('board.edit') }),
+            el('button', { class: 'btn btn-secondary', 'data-action': 'cancel', text: t('board.cancel') }),
+        ]),
+    ]));
+    overlay.classList.add('open');
+}
 function column(status) {
     const data = state.columns.find((item) => item.status === status) || { entries: [] };
     const entries = data.entries || [];
-    const creating = state.editing && state.editing.mode === 'create'
-        && state.editing.status === status;
     return el('section', { class: 'board-column board-column-' + status }, [
         el('header', { class: 'board-column-head' }, [
             el('h3', { text: COLUMN_LABELS[state.lang][status] }),
@@ -411,7 +497,6 @@ function column(status) {
         el('div', { class: 'board-column-body' },
             entries.length ? entries.map(card) : [el('p', { class: 'board-empty', text: t('board.empty') })]
         ),
-        creating ? entryForm(null, status) : null,
         el('button', {
             class: 'btn btn-secondary board-add',
             'data-action': 'start-create',
@@ -425,9 +510,16 @@ function render() {
     if (!root) return;
     root.replaceChildren();
     if (!state.projects.length) {
-        root.appendChild(el('div', { class: 'board-empty-state' }, [
-            el('p', { text: t('board.empty') }),
-            el('button', { class: 'btn', 'data-action': 'new-project', text: t('board.newProject') }),
+            root.appendChild(el('div', { class: 'board-empty-state' }, [
+            el('div', { class: 'board-empty-icon', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="10" y="4" width="7" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg>' }),
+            el('h3', { class: 'board-empty-title', text: t('board.emptyTitle') }),
+            el('p', { class: 'board-empty-desc', text: t('board.emptyDesc') }),
+            el('div', { class: 'board-empty-steps' }, [
+                el('span', { text: t('board.emptyStep1') }),
+                el('span', { class: 'board-empty-arrow', text: ' → ' }),
+                el('span', { text: t('board.emptyStep2') }),
+            ]),
+            el('button', { class: 'btn btn-primary', 'data-action': 'new-project', text: t('board.newProject') }),
         ]));
         return;
     }
@@ -439,6 +531,11 @@ function render() {
 }
 
 function onClick(event) {
+    const card = event.target.closest('.board-card');
+    if (card && root.contains(card) && !event.target.closest('.board-card-actions') && !event.target.closest('select') && !event.target.closest('a')) {
+        const ref = card.dataset.ref;
+        if (ref && !event.target.closest('[data-action]')) { openDetail(ref); return; }
+    }
     const target = event.target.closest('[data-action]');
     if (!target || !root.contains(target)) return;
     // A <select> reports through its change event; handling the click too
@@ -480,14 +577,17 @@ export async function register({ container, api, i18n }) {
     render();
     await refresh();
 
-    const switcher = document.getElementById('langSwitcher');
-    if (switcher) {
-        onLanguageChange = () => {
-            state.lang = switcher.value === 'zh' ? 'zh' : 'en';
-            render();
-        };
-        switcher.addEventListener('change', onLanguageChange);
-    }
+    onLanguageChange = (ev) => {
+        const lang = ev && ev.detail && ev.detail.lang
+            ? ev.detail.lang
+            : (document.getElementById('langSwitcher') || {}).value === 'zh' ? 'zh' : (document.getElementById('langToggle') ? (document.getElementById('langToggle').textContent.trim() === '\u4e2d' ? 'zh' : 'en') : state.lang);
+        state.lang = lang === 'zh' ? 'zh' : 'en';
+        render();
+    };
+    document.addEventListener('toolregistry:lang', onLanguageChange);
+    // compat: legacy select still fires change
+    const legacy = document.getElementById('langSwitcher');
+    if (legacy) legacy.addEventListener('change', onLanguageChange);
 }
 
 export function unmount() {
@@ -496,11 +596,12 @@ export function unmount() {
         root.removeEventListener('change', onChange);
         root.removeEventListener('submit', onSubmit);
     }
-    const switcher = document.getElementById('langSwitcher');
-    if (switcher && onLanguageChange) {
-        switcher.removeEventListener('change', onLanguageChange);
-    }
+    document.removeEventListener('toolregistry:lang', onLanguageChange);
+    const legacy2 = document.getElementById('langSwitcher');
+    if (legacy2 && onLanguageChange) legacy2.removeEventListener('change', onLanguageChange);
     onLanguageChange = null;
     root = null;
     client = null;
 }
+
+window.closeDetail = typeof closeDetail !== 'undefined' ? closeDetail : () => {};
