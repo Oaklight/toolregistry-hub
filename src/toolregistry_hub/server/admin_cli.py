@@ -22,7 +22,7 @@ import threading
 from pathlib import Path
 
 from .._vendor.structlog import get_logger
-from .registry import build_registry
+from .registry import build_hub_registry, build_registry
 
 logger = get_logger()
 
@@ -52,7 +52,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Read the panel bearer token from the first non-empty line",
     )
     parser.add_argument(
-        "--config", default=None, help="Tool config/preset path to load"
+        "--config",
+        default=None,
+        help=(
+            "Tool config file. Created from the packaged preset when missing; "
+            "runtime source changes and the Keys page persist to it. Omit to "
+            "use the read-only preset (changes stay in memory)."
+        ),
     )
     parser.add_argument(
         "--db", default=None, help="Board SQLite path (shared with the MCP tool)"
@@ -118,6 +124,31 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def _ensure_config_file(value: str | None) -> None:
+    """Create an explicit config path from the packaged preset when missing.
+
+    Args:
+        value: The ``--config`` value, or ``None``.  Nothing is created for
+            ``None``: the packaged preset stays read-only and runtime changes
+            remain in memory.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    if not value:
+        return
+    path = Path(value).expanduser()
+    if path.exists():
+        return
+    from toolregistry.config import save_config
+
+    from .registry import load_default_preset
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    save_config(load_default_preset(), path)
+    print(f"Created tool config: {path}", flush=True)
+
+
 def _resolve_keys_db(value: str | None) -> Path:
     """Return the service API key database path.
 
@@ -173,12 +204,14 @@ def run_admin(
         raise SystemExit(2)
 
     from toolregistry_server.ext.gateway import GatewayAdminExtension
+    from toolregistry_server.gateway.admin import SourceManagerHook
     from toolregistry_server.keystore import ApiKeyStore
 
     from ..board.admin import BoardAdminExtension
     from ..board.paths import resolve_db_path
 
-    registry = build_registry(
+    _ensure_config_file(args.config)
+    registry, manager = build_hub_registry(
         tools_config_path=args.config,
         enable_discovery=False,
         enable_think=False,
@@ -193,12 +226,17 @@ def run_admin(
         port=args.port,
         auth_token=token,
         extensions=[extension, key_extension],
+        source_hook=SourceManagerHook(manager),
     )
     logger.info(f"Admin panel at {info.url}")
     logger.info(f"Board database: {db_path}")
+    if args.config:
+        logger.info(f"Tool config (writable): {manager.config_path or args.config}")
     logger.info(f"Service API keys: {keys_db} (Gateway tab)")
     print(f"Admin panel: {info.url}", flush=True)
     print(f"Board database: {db_path}", flush=True)
+    if args.config:
+        print(f"Tool config: {manager.config_path or args.config}", flush=True)
     print(f"Service API keys: {keys_db}", flush=True)
     if token:
         print("Bearer token: configured", flush=True)
