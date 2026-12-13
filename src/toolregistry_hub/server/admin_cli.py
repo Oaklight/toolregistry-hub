@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import ipaddress
+import os
 import signal
 import sys
 import threading
@@ -55,6 +56,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--db", default=None, help="Board SQLite path (shared with the MCP tool)"
+    )
+    parser.add_argument(
+        "--keys-db",
+        default=None,
+        help=(
+            "API key SQLite path served by the Gateway extension.  Defaults "
+            "to $XDG_STATE_HOME/toolregistry-hub/keys.db.  Point the MCP and "
+            "OpenAPI commands at the same file to enforce the keys created here."
+        ),
     )
     parser.add_argument(
         "--no-banner", action="store_true", help="Do not print the Hub banner"
@@ -108,6 +118,31 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def _resolve_keys_db(value: str | None) -> Path:
+    """Return the service API key database path.
+
+    Args:
+        value: The ``--keys-db`` value, or ``None``.
+
+    Returns:
+        The given path, or ``$XDG_STATE_HOME/toolregistry-hub/keys.db``
+        (``~/.local/state/...`` when the variable is unset).  The parent
+        directory is created so a new database can be opened.
+    """
+    if value:
+        path = Path(value).expanduser()
+    else:
+        state_home = os.environ.get("XDG_STATE_HOME")
+        base = (
+            Path(state_home).expanduser()
+            if state_home
+            else Path.home() / ".local" / "state"
+        )
+        path = base / "toolregistry-hub" / "keys.db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def run_admin(
     argv: list[str] | None = None,
     *,
@@ -137,6 +172,9 @@ def run_admin(
         )
         raise SystemExit(2)
 
+    from toolregistry_server.ext.gateway import GatewayAdminExtension
+    from toolregistry_server.keystore import ApiKeyStore
+
     from ..board.admin import BoardAdminExtension
     from ..board.paths import resolve_db_path
 
@@ -148,16 +186,20 @@ def run_admin(
     registry.enable_logging()
     db_path = resolve_db_path(args.db)
     extension = BoardAdminExtension(db=db_path, expose_path=_is_loopback(args.host))
+    keys_db = _resolve_keys_db(args.keys_db)
+    key_extension = GatewayAdminExtension(key_store=ApiKeyStore(keys_db))
     info = registry.enable_admin(
         host=args.host,
         port=args.port,
         auth_token=token,
-        extensions=[extension],
+        extensions=[extension, key_extension],
     )
     logger.info(f"Admin panel at {info.url}")
     logger.info(f"Board database: {db_path}")
+    logger.info(f"Service API keys: {keys_db} (Gateway tab)")
     print(f"Admin panel: {info.url}", flush=True)
     print(f"Board database: {db_path}", flush=True)
+    print(f"Service API keys: {keys_db}", flush=True)
     if token:
         print("Bearer token: configured", flush=True)
 
