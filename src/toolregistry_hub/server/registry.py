@@ -185,6 +185,14 @@ def build_hub_registry(
     from toolregistry_server import apply_profile
     from toolregistry_server.source_manager import SourceManager
 
+    # Keys entered in the admin panel are applied before any tool instance is
+    # built: a Configurable reads its environment when constructed, and the
+    # auto-disable hook decides on that reading.  An explicit process value
+    # (an env file, CI secret) still wins.
+    from ..utils.key_store import load_api_keys
+
+    load_api_keys().apply_to_environ()
+
     config = _resolve_config(tools_config_path)
 
     registry = ToolRegistry(name="hub", think_augment=enable_think)

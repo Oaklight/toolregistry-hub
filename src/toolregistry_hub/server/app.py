@@ -46,8 +46,14 @@ def _enable_admin(registry: ToolRegistry, **kwargs) -> None:
     if admin_port is None:
         return
     registry.enable_logging()
+    from ..utils.key_store import default_key_store_path
+
     admin_host = kwargs.get("host", "127.0.0.1")
-    info = registry.enable_admin(host=admin_host, port=admin_port)
+    info = registry.enable_admin(
+        host=admin_host,
+        port=admin_port,
+        key_store=str(default_key_store_path()),
+    )
     logger.info(f"Admin panel enabled at {info.url}")
 
 

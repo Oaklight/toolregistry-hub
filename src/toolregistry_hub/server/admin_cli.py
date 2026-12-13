@@ -139,6 +139,7 @@ def run_admin(
 
     from ..board.admin import BoardAdminExtension
     from ..board.paths import resolve_db_path
+    from ..utils.key_store import default_key_store_path
 
     registry = build_registry(
         tools_config_path=args.config,
@@ -148,14 +149,17 @@ def run_admin(
     registry.enable_logging()
     db_path = resolve_db_path(args.db)
     extension = BoardAdminExtension(db=db_path, expose_path=_is_loopback(args.host))
+    key_store = default_key_store_path()
     info = registry.enable_admin(
         host=args.host,
         port=args.port,
         auth_token=token,
         extensions=[extension],
+        key_store=str(key_store),
     )
     logger.info(f"Admin panel at {info.url}")
     logger.info(f"Board database: {db_path}")
+    logger.info(f"API key store: {key_store}")
     print(f"Admin panel: {info.url}", flush=True)
     print(f"Board database: {db_path}", flush=True)
     if token:

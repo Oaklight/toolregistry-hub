@@ -14,6 +14,7 @@ Engines are instantiated lazily and skipped when their API keys are missing.
 
 from __future__ import annotations
 
+import importlib
 import os
 import types
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -85,6 +86,26 @@ _ENGINE_REGISTRY: dict[str, tuple[str, str]] = {
     "reddit": ("toolregistry_hub.websearch.websearch_reddit", "RedditSearch"),
     "github": ("toolregistry_hub.websearch.websearch_github", "GitHubSearch"),
 }
+
+
+def _engine_required_envs() -> list[str]:
+    """Return the environment names the registered engines declare.
+
+    The unified tool advertises the union so the admin API Keys page can
+    list every provider key, even though the engines are instantiated lazily.
+
+    Returns:
+        Sorted environment-variable names.
+    """
+    names: set[str] = set()
+    for module_path, class_name in _ENGINE_REGISTRY.values():
+        try:
+            module = importlib.import_module(module_path)
+            cls = getattr(module, class_name)
+        except Exception:  # pragma: no cover - optional engine import
+            continue
+        names.update(getattr(cls, "_required_envs", []))
+    return sorted(names)
 
 
 def _load_engine_class(name: str) -> type[BaseSearch]:
@@ -187,6 +208,8 @@ class WebSearch:
         self._parallel_engines: list[str] = _resolve_parallel_engines()
         # Cache instantiated engines (configured ones only)
         self._engine_cache: dict[str, BaseSearch] = {}
+        # Advertise every provider key the panel can fill.
+        self._required_envs: list[str] = _engine_required_envs()
         # Narrow the ``engine`` parameter type to only the configured engines
         self._narrow_engine_annotation()
 
