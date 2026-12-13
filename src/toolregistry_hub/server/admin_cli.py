@@ -203,6 +203,7 @@ def run_admin(
         )
         raise SystemExit(2)
 
+    from toolregistry_server.auth import load_tokens
     from toolregistry_server.ext.gateway import GatewayAdminExtension
     from toolregistry_server.gateway.admin import SourceManagerHook
     from toolregistry_server.keystore import ApiKeyStore
@@ -220,7 +221,14 @@ def run_admin(
     db_path = resolve_db_path(args.db)
     extension = BoardAdminExtension(db=db_path, expose_path=_is_loopback(args.host))
     keys_db = _resolve_keys_db(args.keys_db)
-    key_extension = GatewayAdminExtension(key_store=ApiKeyStore(keys_db))
+    # API_BEARER_TOKEN is the gateway's static credential source.  The panel
+    # shares this process so it can show those tokens read-only next to the
+    # keys it manages in the database.
+    operator_tokens = load_tokens(None)
+    key_extension = GatewayAdminExtension(
+        key_store=ApiKeyStore(keys_db),
+        operator_tokens=operator_tokens,
+    )
     info = registry.enable_admin(
         host=args.host,
         port=args.port,
@@ -233,11 +241,20 @@ def run_admin(
     if args.config:
         logger.info(f"Tool config (writable): {manager.config_path or args.config}")
     logger.info(f"Service API keys: {keys_db} (Gateway tab)")
+    if operator_tokens:
+        logger.info(
+            f"Static gateway tokens: {len(operator_tokens)} (API_BEARER_TOKEN)"
+        )
     print(f"Admin panel: {info.url}", flush=True)
     print(f"Board database: {db_path}", flush=True)
     if args.config:
         print(f"Tool config: {manager.config_path or args.config}", flush=True)
     print(f"Service API keys: {keys_db}", flush=True)
+    if operator_tokens:
+        print(
+            f"Static gateway tokens: {len(operator_tokens)} (API_BEARER_TOKEN)",
+            flush=True,
+        )
     if token:
         print("Bearer token: configured", flush=True)
 
