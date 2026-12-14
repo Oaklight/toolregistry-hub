@@ -62,16 +62,19 @@ class YacySearch(BaseSearch):
             max_results = 50
 
         results: list[SearchResult] = []
-        pageno = 1
+        offset = 0
         while len(results) < max_results:
             remaining = max_results - len(results)
-            kwargs["pageno"] = pageno
-            kwargs["max_results"] = remaining
+            kwargs["startRecord"] = offset
+            kwargs["maximumRecords"] = remaining
             page_results = self._search_impl(query=query, timeout=timeout, **kwargs)
             if not page_results:
                 break
             results.extend(page_results)
-            pageno += 1
+            offset = len(results)
+            if len(page_results) < remaining:
+                # Backend returned short page — no more results available
+                break
 
         return results[:max_results] if results else []
 
@@ -80,9 +83,16 @@ class YacySearch(BaseSearch):
             logger.warning("Empty query provided")
             return []
 
-        count = kwargs.get("count", kwargs.get("max_results", 5))
-        pageno = kwargs.get("pageno", 1)
-        offset = (pageno - 1) * int(count)
+        count = int(
+            kwargs.get(
+                "count", kwargs.get("maximumRecords", kwargs.get("max_results", 5))
+            )
+        )
+        offset = int(kwargs.get("startRecord", 0))
+        # Backward compat: pageno+count still supported
+        if "pageno" in kwargs and "startRecord" not in kwargs:
+            pageno = int(kwargs["pageno"])
+            offset = (pageno - 1) * count
         timeout = kwargs.get("timeout", TIMEOUT_DEFAULT)
 
         params: dict[str, Any] = {
