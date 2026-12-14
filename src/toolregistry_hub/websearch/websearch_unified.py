@@ -46,6 +46,9 @@ EngineName = Literal[
     "serper",
     "reddit",
     "github",
+    "mwmbl",
+    "marginalia",
+    "yacy",
 ]
 
 
@@ -84,6 +87,12 @@ _ENGINE_REGISTRY: dict[str, tuple[str, str]] = {
     "serper": ("toolregistry_hub.websearch.websearch_serper", "SerperSearch"),
     "reddit": ("toolregistry_hub.websearch.websearch_reddit", "RedditSearch"),
     "github": ("toolregistry_hub.websearch.websearch_github", "GitHubSearch"),
+    "mwmbl": ("toolregistry_hub.websearch.websearch_mwmbl", "MwmblSearch"),
+    "marginalia": (
+        "toolregistry_hub.websearch.websearch_marginalia",
+        "MarginaliaSearch",
+    ),
+    "yacy": ("toolregistry_hub.websearch.websearch_yacy", "YacySearch"),
 }
 
 
