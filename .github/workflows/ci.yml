@@ -7,6 +7,32 @@ on:
     branches: [master]
 
 jobs:
+  # Path filters keep a docs-only pull request from paying for the test
+  # suites.  The `code` group lists every input the suite reads; a workflow
+  # edit is inside `.github/workflows/**`, so changing this file still runs
+  # the suites and so validates itself.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            code:
+              - 'src/**'
+              - 'tests/**'
+              - 'pyproject.toml'
+              - 'Makefile'
+              - '.pre-commit-config.yaml'
+              - '.github/workflows/**'
+              - 'scripts/**'
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -28,6 +54,8 @@ jobs:
         uses: pre-commit/action@v3.0.1
 
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -57,6 +85,8 @@ jobs:
   # floor, and runs the registry tests against it.  A failure here means the
   # next core release would break the Hub preset or its declarations.
   test-core-master:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,6 +116,8 @@ jobs:
   # exercised the way a user gets it; the pins keep a later release from
   # replacing the artifacts under test.
   test-server-dev:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -121,6 +153,8 @@ jobs:
   # failure here means an unreleased server change would break the launcher
   # and must be coordinated before the next server release.
   test-server-master:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
