@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import inspect
 import ipaddress
 import os
 import signal
@@ -223,12 +224,14 @@ def run_admin(
     keys_db = _resolve_keys_db(args.keys_db)
     # API_BEARER_TOKEN is the gateway's static credential source.  The panel
     # shares this process so it can show those tokens read-only next to the
-    # keys it manages in the database.
+    # keys it manages in the database.  A released toolregistry-server may
+    # predate that keyword, so pass it only when the installed extension
+    # accepts it; the panel still works against the older release.
     operator_tokens = load_tokens(None)
-    key_extension = GatewayAdminExtension(
-        key_store=ApiKeyStore(keys_db),
-        operator_tokens=operator_tokens,
-    )
+    extension_kwargs = {"key_store": ApiKeyStore(keys_db)}
+    if "operator_tokens" in inspect.signature(GatewayAdminExtension).parameters:
+        extension_kwargs["operator_tokens"] = operator_tokens
+    key_extension = GatewayAdminExtension(**extension_kwargs)
     info = registry.enable_admin(
         host=args.host,
         port=args.port,
@@ -242,9 +245,7 @@ def run_admin(
         logger.info(f"Tool config (writable): {manager.config_path or args.config}")
     logger.info(f"Service API keys: {keys_db} (Gateway tab)")
     if operator_tokens:
-        logger.info(
-            f"Static gateway tokens: {len(operator_tokens)} (API_BEARER_TOKEN)"
-        )
+        logger.info(f"Static gateway tokens: {len(operator_tokens)} (API_BEARER_TOKEN)")
     print(f"Admin panel: {info.url}", flush=True)
     print(f"Board database: {db_path}", flush=True)
     if args.config:
