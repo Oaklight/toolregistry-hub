@@ -200,3 +200,58 @@ class TestYacySearch:
         mock_client.return_value = inst
         results = YacySearch().search("hello", max_results=100)
         assert results == []
+
+    @patch("toolregistry_hub.websearch.websearch_yacy.Client")
+    def test_short_page_does_not_stop_pagination(self, mock_client):
+        """A short page that is non-empty must not stop the loop; offset must accumulate."""
+
+        def make_resp(items):
+            m = MagicMock()
+            m.json.return_value = _yacy_response(items)
+            m.raise_for_status = MagicMock()
+            return m
+
+        pages = [
+            [_item(link="https://a.com"), _item(link="https://b.com")],
+            [_item(link="https://c.com")],  # short page; must keep fetching
+            [_item(link="https://d.com")],
+        ]
+        inst = MagicMock()
+        inst.__enter__.return_value = inst
+        inst.__exit__.return_value = None
+        inst.get.side_effect = [make_resp(p) for p in pages]
+        mock_client.return_value = inst
+
+        results = YacySearch().search("hello", max_results=4)
+        assert [r.url for r in results] == [
+            "https://a.com",
+            "https://b.com",
+            "https://c.com",
+            "https://d.com",
+        ]
+        offsets = [c.kwargs["params"]["startRecord"] for c in inst.get.call_args_list]
+        # pages of 2,1,1 -> next offsets 0, 2, 3
+        assert offsets == [0, 2, 3]
+
+    @patch("toolregistry_hub.websearch.websearch_yacy.Client")
+    def test_empty_page_stops_pagination(self, mock_client):
+        """An empty page stops the loop even if max_results not yet reached."""
+
+        def make_resp(items):
+            m = MagicMock()
+            m.json.return_value = _yacy_response(items)
+            m.raise_for_status = MagicMock()
+            return m
+
+        inst = MagicMock()
+        inst.__enter__.return_value = inst
+        inst.__exit__.return_value = None
+        inst.get.side_effect = [
+            make_resp([_item(link="https://a.com")]),
+            make_resp([]),
+        ]
+        mock_client.return_value = inst
+
+        results = YacySearch().search("hello", max_results=10)
+        assert [r.url for r in results] == ["https://a.com"]
+        assert inst.get.call_count == 2
