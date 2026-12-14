@@ -16,6 +16,10 @@ class _Info:
     url = "http://127.0.0.1:8081/"
 
 
+class _Manager:
+    config_path = None
+
+
 class _Registry:
     def __init__(self):
         self.kwargs = None
@@ -36,7 +40,12 @@ class _Registry:
 @pytest.fixture()
 def fake_registry(monkeypatch):
     registry = _Registry()
-    monkeypatch.setattr(admin_cli, "build_registry", lambda **kwargs: registry)
+    manager = _Manager()
+    monkeypatch.setattr(
+        admin_cli,
+        "build_hub_registry",
+        lambda **kwargs: (registry, manager),
+    )
     return registry
 
 
