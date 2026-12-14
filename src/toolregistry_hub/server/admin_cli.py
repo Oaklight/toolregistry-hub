@@ -21,9 +21,10 @@ import signal
 import sys
 import threading
 from pathlib import Path
+from typing import Any
 
 from .._vendor.structlog import get_logger
-from .registry import build_hub_registry, build_registry
+from .registry import build_hub_registry
 
 logger = get_logger()
 
@@ -228,10 +229,14 @@ def run_admin(
     # predate that keyword, so pass it only when the installed extension
     # accepts it; the panel still works against the older release.
     operator_tokens = load_tokens(None)
-    extension_kwargs = {"key_store": ApiKeyStore(keys_db)}
-    if "operator_tokens" in inspect.signature(GatewayAdminExtension).parameters:
-        extension_kwargs["operator_tokens"] = operator_tokens
-    key_extension = GatewayAdminExtension(**extension_kwargs)
+    # Call through Any: ty checks the installed release's signature, which
+    # may not list the newer keyword even though the runtime guard above
+    # decides whether it is safe to pass.
+    extension_factory: Any = GatewayAdminExtension
+    extension_args: dict[str, Any] = {"key_store": ApiKeyStore(keys_db)}
+    if "operator_tokens" in inspect.signature(extension_factory).parameters:
+        extension_args["operator_tokens"] = operator_tokens
+    key_extension = extension_factory(**extension_args)
     info = registry.enable_admin(
         host=args.host,
         port=args.port,
