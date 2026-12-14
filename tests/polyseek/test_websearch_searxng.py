@@ -3,11 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from toolregistry_hub.websearch._vendor.httpclient import HTTPError, HttpTimeoutError
-from toolregistry_hub.websearch.base import SearchBackendError
-from toolregistry_hub.websearch.engines.searxng import SearXNGSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from toolregistry_hub.polyseek._vendor.httpclient import HTTPError, HttpTimeoutError
+from toolregistry_hub.polyseek.base import SearchBackendError
+from toolregistry_hub.polyseek.engines.searxng import SearXNGSearch
+from toolregistry_hub.polyseek.search_result import SearchResult
 
 
 class TestSearXNGSearch:
@@ -99,7 +98,7 @@ class TestSearXNGSearch:
 
         assert headers["X-API-Key"] == "override-key"
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_success(self, mock_client):
         """Test successful search operation."""
         mock_response = MagicMock()
@@ -136,7 +135,7 @@ class TestSearXNGSearch:
         assert results[0].score == 0.8
         assert results[1].score == 0.6
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_empty_query(self, mock_client):
         """Test search with empty query."""
         searcher = SearXNGSearch("http://localhost:8080")
@@ -144,7 +143,7 @@ class TestSearXNGSearch:
 
         assert results == []
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_timeout_error(self, mock_client):
         """A timeout is a backend failure, not an empty result set (#211)."""
         mock_client_instance = MagicMock()
@@ -157,7 +156,7 @@ class TestSearXNGSearch:
         with pytest.raises(SearchBackendError, match="timed out"):
             searcher.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_empty_success_returns_empty_list(self, mock_client):
         """A successful response with no results is a genuine empty result."""
         mock_response = MagicMock()
@@ -174,7 +173,7 @@ class TestSearXNGSearch:
 
         assert searcher.search("test query") == []
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_http_error(self, mock_client):
         """Test search with HTTP error raises SearchBackendError."""
         mock_response = MagicMock()
@@ -193,7 +192,7 @@ class TestSearXNGSearch:
         with pytest.raises(SearchBackendError, match="HTTP 500"):
             searcher.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_search_max_results_cap(self, mock_client):
         """Test that max_results exceeding 50 is capped."""
         mock_response = MagicMock()
@@ -280,7 +279,7 @@ class TestSearXNGSearchIntegration:
         """Test search method accepts all expected parameters."""
         searcher = SearXNGSearch("http://localhost:8080")
 
-        with patch("toolregistry_hub.websearch.engines.searxng.Client") as mock_client:
+        with patch("toolregistry_hub.polyseek.engines.searxng.Client") as mock_client:
             mock_response = MagicMock()
             mock_response.json.return_value = {"results": []}
             mock_response.raise_for_status = MagicMock()
@@ -303,7 +302,7 @@ class TestSearXNGSearchIntegration:
         assert searcher1.search_url == searcher2.search_url
         assert searcher1.search_url == "http://localhost:8080/search"
 
-    @patch("toolregistry_hub.websearch.engines.searxng.Client")
+    @patch("toolregistry_hub.polyseek.engines.searxng.Client")
     def test_score_sorting(self, mock_client):
         """Test that results are properly sorted by score."""
         mock_response = MagicMock()

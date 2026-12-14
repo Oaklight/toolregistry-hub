@@ -33,13 +33,13 @@ export SCRAPELESS_API_KEY="your-scrapeless-api-key"
 cd /home/pding/projects/toolregistry-hub/master
 
 # 运行调试测试,显示详细输出
-python -m pytest tests/websearch/test_debug_google_apis.py -v -s
+python -m pytest tests/polyseek/test_debug_google_apis.py -v -s
 
 # 只测试 Bright Data
-python -m pytest tests/websearch/test_debug_google_apis.py::TestBrightDataDebug -v -s
+python -m pytest tests/polyseek/test_debug_google_apis.py::TestBrightDataDebug -v -s
 
 # 只测试 Scrapeless
-python -m pytest tests/websearch/test_debug_google_apis.py::TestScrapelessDebug -v -s
+python -m pytest tests/polyseek/test_debug_google_apis.py::TestScrapelessDebug -v -s
 ```
 
 ### 方法 2: 直接运行脚本
@@ -49,14 +49,14 @@ python -m pytest tests/websearch/test_debug_google_apis.py::TestScrapelessDebug 
 cd /home/pding/projects/toolregistry-hub/master
 
 # 直接运行调试脚本
-python tests/websearch/test_debug_google_apis.py
+python tests/polyseek/test_debug_google_apis.py
 ```
 
 ### 方法 3: 使用 proxychains (如遇网络问题)
 
 ```bash
 # 使用代理运行测试
-proxychains python -m pytest tests/websearch/test_debug_google_apis.py -v -s
+proxychains python -m pytest tests/polyseek/test_debug_google_apis.py -v -s
 ```
 
 ## 查看输出

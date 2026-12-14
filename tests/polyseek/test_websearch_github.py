@@ -3,11 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from toolregistry_hub.websearch._vendor.httpclient import HTTPError, HttpTimeoutError
-from toolregistry_hub.websearch.base import SearchBackendError
-from toolregistry_hub.websearch.engines.github import GitHubSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from toolregistry_hub.polyseek._vendor.httpclient import HTTPError, HttpTimeoutError
+from toolregistry_hub.polyseek.base import SearchBackendError
+from toolregistry_hub.polyseek.engines.github import GitHubSearch
+from toolregistry_hub.polyseek.search_result import SearchResult
 
 SAMPLE_GITHUB_RESPONSE = {
     "total_count": 2,
@@ -89,7 +88,7 @@ class TestGitHubSearch:
             assert headers["X-GitHub-Api-Version"] == "2022-11-28"
             assert "User-Agent" in headers
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_basic(self, mock_client):
         """Test basic search functionality."""
         mock_response = MagicMock()
@@ -113,7 +112,7 @@ class TestGitHubSearch:
         assert "Stars: 180000" in results[0].content
         assert "Language: C++" in results[0].content
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_empty_query(self, mock_client):
         """Test search with empty query."""
         search = GitHubSearch(api_keys="ghp_test")
@@ -122,7 +121,7 @@ class TestGitHubSearch:
         assert results == []
         mock_client.assert_not_called()
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_unauthenticated(self, mock_client):
         """Test search without tokens makes unauthenticated request."""
         mock_response = MagicMock()
@@ -144,7 +143,7 @@ class TestGitHubSearch:
         headers = call_args[1]["headers"]
         assert "Authorization" not in headers
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_authenticated(self, mock_client):
         """Test search with tokens includes Authorization header."""
         mock_response = MagicMock()
@@ -164,7 +163,7 @@ class TestGitHubSearch:
         headers = call_args[1]["headers"]
         assert headers["Authorization"] == "Bearer ghp_test"
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_timeout_error(self, mock_client):
         """Test search with timeout error."""
         mock_client_instance = MagicMock()
@@ -177,7 +176,7 @@ class TestGitHubSearch:
         with pytest.raises(SearchBackendError, match="timed out"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_http_401_raises(self, mock_client):
         """Test search with 401 raises SearchBackendError after exhausting keys."""
         mock_client_instance = MagicMock()
@@ -192,7 +191,7 @@ class TestGitHubSearch:
         with pytest.raises(SearchBackendError, match="all tokens exhausted"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_http_403_raises(self, mock_client):
         """Test search with 403 raises SearchBackendError after exhausting keys."""
         mock_client_instance = MagicMock()
@@ -207,7 +206,7 @@ class TestGitHubSearch:
         with pytest.raises(SearchBackendError, match="all tokens exhausted"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_http_429_raises(self, mock_client):
         """Test search with 429 raises SearchBackendError after exhausting keys."""
         mock_client_instance = MagicMock()
@@ -222,7 +221,7 @@ class TestGitHubSearch:
         with pytest.raises(SearchBackendError, match="all tokens exhausted"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_http_422_raises(self, mock_client):
         """Test search with 422 raises SearchBackendError (malformed query)."""
         mock_client_instance = MagicMock()
@@ -237,7 +236,7 @@ class TestGitHubSearch:
         with pytest.raises(SearchBackendError, match="422"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_unauthenticated_rate_limit_raises(self, mock_client):
         """Test that unauthenticated 403 raises SearchBackendError."""
         mock_client_instance = MagicMock()
@@ -253,7 +252,7 @@ class TestGitHubSearch:
             with pytest.raises(SearchBackendError, match="403"):
                 search.search("test query")
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_http_401_retries_with_multiple_keys(self, mock_client):
         """Test that 401 triggers key rotation before raising."""
         mock_response = MagicMock()
@@ -277,7 +276,7 @@ class TestGitHubSearch:
         assert len(results) == 2
         assert mock_client_instance.get.call_count == 2
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_incomplete_results_logs_warning(self, mock_client):
         """Test that incomplete_results triggers a warning log."""
         incomplete_response = {**SAMPLE_GITHUB_RESPONSE, "incomplete_results": True}
@@ -292,7 +291,7 @@ class TestGitHubSearch:
         mock_client.return_value = mock_client_instance
 
         search = GitHubSearch(api_keys="ghp_test")
-        with patch("toolregistry_hub.websearch.engines.github.logger") as mock_logger:
+        with patch("toolregistry_hub.polyseek.engines.github.logger") as mock_logger:
             results = search.search("broad query")
 
         assert len(results) == 2
@@ -337,7 +336,7 @@ class TestGitHubSearch:
         assert "No description" in results[0].content
         assert "Language: Unknown" in results[0].content
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_request_params(self, mock_client):
         """Test that request parameters are correctly formatted."""
         mock_response = MagicMock()
@@ -363,7 +362,7 @@ class TestGitHubSearch:
         assert params["q"] == "python stars:>1000"
         assert params["per_page"] == 10
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_with_sort(self, mock_client):
         """Test search with sort parameter."""
         mock_response = MagicMock()
@@ -389,7 +388,7 @@ class TestGitHubSearch:
         assert params["sort"] == "stars"
         assert params["order"] == "desc"
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_max_results_cap(self, mock_client):
         """Test that max_results caps results correctly."""
         mock_response = MagicMock()
@@ -422,7 +421,7 @@ class TestGitHubSearch:
 
         assert len(results) <= 3
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_gets_correct_endpoint(self, mock_client):
         """Test that the search uses GET to the correct endpoint."""
         mock_response = MagicMock()
@@ -446,7 +445,7 @@ class TestGitHubSearch:
         call_args = mock_client_instance.get.call_args
         assert call_args[0][0] == "https://api.github.com/search/repositories"
 
-    @patch("toolregistry_hub.websearch.engines.github.Client")
+    @patch("toolregistry_hub.polyseek.engines.github.Client")
     def test_search_reuses_client_across_retries(self, mock_client):
         """Test that the Client is created once and reused across retries."""
         mock_response = MagicMock()

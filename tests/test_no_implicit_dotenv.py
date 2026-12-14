@@ -1,6 +1,6 @@
 """Importing a test module must not load a developer's `.env` (#210).
 
-`tests/websearch/test_brightdata_engines.py` used to call `load_dotenv()` at
+`tests/polyseek/test_brightdata_engines.py` used to call `load_dotenv()` at
 module scope, so every module collected after it inherited the keys and the
 skip guards in unrelated tests stopped skipping. The fix moved that call into
 `__main__`; this test keeps it there.
@@ -53,8 +53,8 @@ def test_no_test_module_loads_dotenv_at_import_scope():
 
 def test_live_call_modules_are_marked_integration():
     for relative in (
-        "websearch/test_debug_google_apis.py",
-        "websearch/test_serper_integration.py",
+        "polyseek/test_debug_google_apis.py",
+        "polyseek/test_serper_integration.py",
     ):
         source = (TESTS_ROOT / relative).read_text(encoding="utf-8")
         assert "pytestmark = pytest.mark.integration" in source, relative

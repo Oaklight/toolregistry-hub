@@ -61,7 +61,7 @@ pytest
 pytest tests/test_calculator.py
 
 # 运行特定目录的测试
-pytest tests/websearch/
+pytest tests/polyseek/
 
 # 运行特定测试函数
 pytest tests/test_calculator.py::TestCalculator::test_evaluate_basic_arithmetic

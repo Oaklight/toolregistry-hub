@@ -1,12 +1,12 @@
 """Tests for BM25-based deduplication and re-ranking."""
 
-from toolregistry_hub.websearch.dedup import (
+from toolregistry_hub.polyseek.dedup import (
     _bm25_score,
     _normalize_url,
     _tokenize,
     deduplicate_results,
 )
-from toolregistry_hub.websearch.search_result import SearchResult
+from toolregistry_hub.polyseek.search_result import SearchResult
 
 
 def _r(title="t", url="https://example.com", content="c", score=1.0):

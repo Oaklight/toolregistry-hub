@@ -7,15 +7,15 @@ This script tests:
 3. Yandex with data_format='parsed'
 4. Yandex with data_format='markdown'
 
-Run with: python -m pytest tests/websearch/test_brightdata_engines.py -v -s
-Or directly: python tests/websearch/test_brightdata_engines.py
+Run with: python -m pytest tests/polyseek/test_brightdata_engines.py -v -s
+Or directly: python tests/polyseek/test_brightdata_engines.py
 """
 
 import json
 import os
 from urllib.parse import quote_plus
 
-from toolregistry_hub.websearch._vendor.httpclient import Client, HTTPError
+from toolregistry_hub.polyseek._vendor.httpclient import Client, HTTPError
 
 
 def build_search_url(engine: str, query: str, page: int = 0) -> str:

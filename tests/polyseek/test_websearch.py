@@ -4,9 +4,8 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-from toolregistry_hub.websearch.base import BaseSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from toolregistry_hub.polyseek.base import BaseSearch
+from toolregistry_hub.polyseek.search_result import SearchResult
 
 
 class TestSearchResult:
@@ -121,7 +120,7 @@ class TestBaseSearch:
 
         assert len(results) == 1
 
-    @patch("toolregistry_hub.websearch.base.Fetch")
+    @patch("toolregistry_hub.polyseek.base.Fetch")
     def test_fetch_webpage_content_success(self, mock_fetch):
         """Test successful webpage content fetching."""
         mock_fetch.return_value.fetch_content.return_value = {
@@ -143,7 +142,7 @@ class TestBaseSearch:
 
         mock_fetch.return_value.fetch_content.assert_called_once()
 
-    @patch("toolregistry_hub.websearch.base.Fetch")
+    @patch("toolregistry_hub.polyseek.base.Fetch")
     def test_fetch_webpage_content_failure(self, mock_fetch):
         """Test webpage content fetching failure."""
         mock_fetch.return_value.fetch_content.side_effect = Exception("Network error")
@@ -172,7 +171,7 @@ class TestBaseSearch:
         with pytest.raises(ValueError, match="Result missing URL"):
             BaseSearch._fetch_webpage_content(entry)
 
-    @patch("toolregistry_hub.websearch.base.Fetch")
+    @patch("toolregistry_hub.polyseek.base.Fetch")
     def test_fetch_webpage_content_with_timeout(self, mock_fetch):
         """Test webpage content fetching with custom timeout."""
         mock_fetch.return_value.fetch_content.return_value = {"content": "Content"}
@@ -189,7 +188,7 @@ class TestBaseSearch:
             "https://example.com", timeout=30, proxy=None
         )
 
-    @patch("toolregistry_hub.websearch.base.Fetch")
+    @patch("toolregistry_hub.polyseek.base.Fetch")
     def test_fetch_webpage_content_with_proxy(self, mock_fetch):
         """Test webpage content fetching with proxy."""
         mock_fetch.return_value.fetch_content.return_value = {"content": "Content"}

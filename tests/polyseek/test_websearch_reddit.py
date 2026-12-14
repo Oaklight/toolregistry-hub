@@ -3,11 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from toolregistry_hub.websearch._vendor.httpclient import HTTPError, HttpTimeoutError
-from toolregistry_hub.websearch.base import SearchBackendError
-from toolregistry_hub.websearch.engines.reddit import RedditSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from toolregistry_hub.polyseek._vendor.httpclient import HTTPError, HttpTimeoutError
+from toolregistry_hub.polyseek.base import SearchBackendError
+from toolregistry_hub.polyseek.engines.reddit import RedditSearch
+from toolregistry_hub.polyseek.search_result import SearchResult
 
 SAMPLE_REDDIT_RESPONSE = {
     "data": [
@@ -149,7 +148,7 @@ def _mock_client(response_data, *, side_effect=None):
 class TestRedditSearchSearch:
     """Test the search() method."""
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_success(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -173,7 +172,7 @@ class TestRedditSearchSearch:
         results = search.search("web scraping")
         assert results == []
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_kwargs_subreddit(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -186,7 +185,7 @@ class TestRedditSearchSearch:
         params = call_args[1]["params"]
         assert params["subreddit"] == "python"
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_parses_subreddit_from_query(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -199,7 +198,7 @@ class TestRedditSearchSearch:
         assert params["subreddit"] == "python"
         assert params["query"] == "web scraping"
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_kwargs_subreddit_overrides_parsed(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -211,7 +210,7 @@ class TestRedditSearchSearch:
         params = call_args[1]["params"]
         assert params["subreddit"] == "python"
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_with_author(self, mock_client_cls):
         """Author alone satisfies the scope requirement."""
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
@@ -225,7 +224,7 @@ class TestRedditSearchSearch:
         params = call_args[1]["params"]
         assert params["author"] == "dev_user"
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_timeout_error(self, mock_client_cls):
         """A timeout is a backend failure, not an empty result set (#205)."""
         mock_cls, mock_instance = _mock_client(
@@ -237,7 +236,7 @@ class TestRedditSearchSearch:
         with pytest.raises(SearchBackendError, match="timed out"):
             search.search("r/python web scraping")
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_empty_success_returns_empty_list(self, mock_client_cls):
         """A successful response with no posts is a genuine empty result."""
         mock_cls, mock_instance = _mock_client({"data": []})
@@ -246,7 +245,7 @@ class TestRedditSearchSearch:
         search = RedditSearch()
         assert search.search("r/python nothing-here") == []
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_http_429_error(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(
             None,
@@ -260,7 +259,7 @@ class TestRedditSearchSearch:
         with pytest.raises(SearchBackendError, match="429"):
             search.search("r/python web scraping")
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_http_500_error(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(
             None,
@@ -274,7 +273,7 @@ class TestRedditSearchSearch:
         with pytest.raises(SearchBackendError, match="500"):
             search.search("r/python web scraping")
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_max_results_cap(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -286,7 +285,7 @@ class TestRedditSearchSearch:
         params = call_args[1]["params"]
         assert params["limit"] == 100
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_forwards_optional_params(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value
@@ -300,7 +299,7 @@ class TestRedditSearchSearch:
         assert params["before"] == "1d"
         assert params["sort"] == "asc"
 
-    @patch("toolregistry_hub.websearch.engines.reddit.Client")
+    @patch("toolregistry_hub.polyseek.engines.reddit.Client")
     def test_search_uses_get(self, mock_client_cls):
         mock_cls, mock_instance = _mock_client(SAMPLE_REDDIT_RESPONSE)
         mock_client_cls.return_value = mock_cls.return_value

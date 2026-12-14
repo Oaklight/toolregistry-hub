@@ -3,10 +3,9 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from toolregistry_hub.websearch._vendor.httpclient import HTTPError
-from toolregistry_hub.websearch.base import SearchBackendError
-from toolregistry_hub.websearch.engines.brave import BraveSearch
+from toolregistry_hub.polyseek._vendor.httpclient import HTTPError
+from toolregistry_hub.polyseek.base import SearchBackendError
+from toolregistry_hub.polyseek.engines.brave import BraveSearch
 
 
 class TestWebSearchFailover:
@@ -16,7 +15,7 @@ class TestWebSearchFailover:
         keys = ",".join(f"key{i}" for i in range(1, num_keys + 1))
         return BraveSearch(api_keys=keys, rate_limit_delay=0)
 
-    @patch("toolregistry_hub.websearch.engines.brave.Client")
+    @patch("toolregistry_hub.polyseek.engines.brave.Client")
     def test_retry_on_401(self, mock_client_cls):
         """First key returns 401, second key succeeds."""
         search = self._make_search(2)
@@ -56,7 +55,7 @@ class TestWebSearchFailover:
         # First key should be marked as failed
         assert "key1" in search.api_key_parser.failed_keys
 
-    @patch("toolregistry_hub.websearch.engines.brave.Client")
+    @patch("toolregistry_hub.polyseek.engines.brave.Client")
     def test_retry_on_429(self, mock_client_cls):
         """Rate-limited key is marked failed with shorter TTL."""
         search = self._make_search(2)
@@ -92,7 +91,7 @@ class TestWebSearchFailover:
         assert "key1" in failed
         assert failed["key1"] == "rate limited"
 
-    @patch("toolregistry_hub.websearch.engines.brave.Client")
+    @patch("toolregistry_hub.polyseek.engines.brave.Client")
     def test_all_keys_fail(self, mock_client_cls):
         """All keys return 401 -> a loud backend error, not an empty list."""
         search = self._make_search(2)
@@ -115,7 +114,7 @@ class TestWebSearchFailover:
 
         assert len(search.api_key_parser.failed_keys) == 2
 
-    @patch("toolregistry_hub.websearch.engines.brave.Client")
+    @patch("toolregistry_hub.polyseek.engines.brave.Client")
     def test_failed_key_skipped_on_subsequent_call(self, mock_client_cls):
         """A key marked failed is skipped in subsequent search calls."""
         search = self._make_search(2)

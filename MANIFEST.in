@@ -1,0 +1,5 @@
+# Submodule sources are shipped inside the sdist so the package builds
+# without requiring git submodule knowledge from downstream.
+recursive-include src/toolregistry_hub/bashtool/_core/src *.py py.typed
+recursive-include src/toolregistry_hub/polyseek/_core/src *.py py.typed
+global-exclude __pycache__/* *.pyc .DS_Store

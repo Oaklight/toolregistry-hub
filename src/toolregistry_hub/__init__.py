@@ -34,15 +34,15 @@ from .file_ops import FileOps
 from .file_reader import FileReader
 from .file_search import FileSearch
 from .path_info import PathInfo
-from .think_tool import ThinkTool
-from .unit_converter import UnitConverter
-from .websearch import (
+from .polyseek import (
     BraveSearch,
     SearchResult,
     SearXNGSearch,
     SerperSearch,
     TavilySearch,
 )
+from .think_tool import ThinkTool
+from .unit_converter import UnitConverter
 
 __all__ = [
     "BashTool",

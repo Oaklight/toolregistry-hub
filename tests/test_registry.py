@@ -51,7 +51,7 @@ class TestBuildRegistry(unittest.TestCase):
         dt_tools = [t for t in tool_names if t.startswith("datetime")]
         self.assertGreater(len(dt_tools), 0, "DateTime tools should be registered")
 
-    def test_websearch_tools_disabled_without_env(self):
+    def test_polyseek_tools_disabled_without_env(self):
         """Test that websearch tools are auto-disabled when env vars are missing."""
         env_vars_to_clear = [
             "BRAVE_API_KEY",

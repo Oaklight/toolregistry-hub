@@ -88,33 +88,14 @@ Issues = "https://github.com/Oaklight/toolregistry-hub/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.exclude-package-data]
-"toolregistry_hub.bashtool" = [
-    "tests/*",
-    "Makefile",
-    "README.md",
-    "LICENSE",
-    "pyproject.toml",
-    ".pre-commit-config.yaml",
-    ".github/*",
-    ".gitignore",
-]
-"toolregistry_hub.websearch" = [
-    "tests/*",
-    "Dockerfile",
-    "README.md",
-    "LICENSE",
-    "pyproject.toml",
-    ".pre-commit-config.yaml",
-    ".github/*",
-    ".gitignore",
-]
+exclude = ["toolregistry_hub.polyseek._core*", "toolregistry_hub.bashtool._core*"]
 
 [tool.setuptools.package-data]
 "toolregistry.hub" = ["py.typed"]
 "toolregistry_hub" = ["py.typed", "data/*.yaml"]
 "toolregistry_hub.board" = ["assets/*.js", "assets/*.css"]
+"toolregistry_hub.bashtool" = ["_core/src/bashtool/**/*.py", "_core/src/bashtool/py.typed"]
+"toolregistry_hub.polyseek" = ["_core/src/polyseek/**/*.py", "_core/src/polyseek/py.typed"]
 
 [tool.setuptools.dynamic]
 version = { attr = "toolregistry_hub.__version__" }
@@ -125,7 +106,7 @@ toolregistry-hub = "toolregistry_hub.server.cli:main"
 [tool.ruff]
 line-length = 88
 target-version = "py310"
-exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/bashtool", "src/toolregistry_hub/websearch"]
+exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/polyseek/_core*", "src/toolregistry_hub/bashtool/_core*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
@@ -140,7 +121,7 @@ python-version = "3.10"
 
 [tool.ty.src]
 include = ["src", "tests"]
-exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/bashtool", "src/toolregistry_hub/websearch"]
+exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/polyseek/_core*", "src/toolregistry_hub/bashtool/_core*"]
 
 [tool.ty.rules]
 unresolved-import = "ignore"
@@ -159,7 +140,7 @@ markers = [
 [tool.complexipy]
 paths = ["src/toolregistry_hub"]
 max-complexity-allowed = 20
-exclude = ["_vendor", "bashtool", "websearch"]
+exclude = ["_vendor", "bashtool", "polyseek"]
 
 [tool.zerodep]
 vendor-dir = "src/toolregistry_hub/_vendor"

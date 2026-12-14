@@ -1,6 +1,6 @@
 """WebSearch tool declarations, attached in Hub.
 
-The implementation lives in the ``websearch`` git submodule (no Hub
+The implementation lives in the ``polyseek`` git submodule (no Hub
 dependencies). This module attaches the ``@tool_metadata`` declarations the
 Hub registry requires, mirroring how ``bash_tool`` attaches them to
 ``BashTool``.
@@ -9,7 +9,7 @@ Hub registry requires, mirroring how ``bash_tool`` attaches them to
 from toolregistry import ToolTag
 
 from ._metadata import tool_metadata
-from .websearch import WebSearch
+from .polyseek import WebSearch
 
 tool_metadata(
     defer=True,

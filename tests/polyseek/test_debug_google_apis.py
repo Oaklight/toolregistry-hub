@@ -6,10 +6,10 @@ to ensure we're not missing any valuable information in our parsing logic.
 
 Usage:
     # Run the test
-    python -m pytest tests/websearch/test_debug_google_apis.py -v -s
+    python -m pytest tests/polyseek/test_debug_google_apis.py -v -s
 
     # Or run directly
-    python tests/websearch/test_debug_google_apis.py
+    python tests/polyseek/test_debug_google_apis.py
 """
 
 import os
@@ -21,10 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 import pytest
 from dotenv import load_dotenv
-
-from toolregistry_hub.websearch._vendor.structlog import setup_logging
-from toolregistry_hub.websearch.engines import brightdata as websearch_brightdata
-from toolregistry_hub.websearch.engines import scrapeless as websearch_scrapeless
+from toolregistry_hub.polyseek._vendor.structlog import setup_logging
+from toolregistry_hub.polyseek.engines import brightdata as websearch_brightdata
+from toolregistry_hub.polyseek.engines import scrapeless as websearch_scrapeless
 
 # Configure logger for debugging
 logger = setup_logging(level="DEBUG", renderer="console")

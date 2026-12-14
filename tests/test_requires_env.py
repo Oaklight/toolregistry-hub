@@ -69,7 +69,7 @@ class TestRequiresEnv(unittest.TestCase):
 
     def test_websearch_classes_have_required_envs(self):
         """Test that websearch classes are properly decorated with requires_env."""
-        from toolregistry_hub.websearch import (
+        from toolregistry_hub.polyseek import (
             BraveSearch,
             BrightDataSearch,
             ScrapelessSearch,
@@ -108,7 +108,7 @@ class TestConfigurableProtocol(unittest.TestCase):
 
     def test_websearch_classes_satisfy_configurable(self):
         """Test that all websearch classes satisfy the Configurable protocol."""
-        from toolregistry_hub.websearch import (
+        from toolregistry_hub.polyseek import (
             BraveSearch,
             BrightDataSearch,
             ScrapelessSearch,
@@ -134,7 +134,7 @@ class TestConfigurableProtocol(unittest.TestCase):
         """Test that websearch instances without keys/URL report not configured."""
         from unittest.mock import patch
 
-        from toolregistry_hub.websearch import BraveSearch, SearXNGSearch
+        from toolregistry_hub.polyseek import BraveSearch, SearXNGSearch
 
         with patch.dict(os.environ, {}, clear=True):
             os.environ.pop("BRAVE_API_KEY", None)
@@ -148,7 +148,7 @@ class TestConfigurableProtocol(unittest.TestCase):
 
     def test_configured_websearch_returns_true(self):
         """Test that websearch instances with keys/URL report configured."""
-        from toolregistry_hub.websearch import BraveSearch, SearXNGSearch
+        from toolregistry_hub.polyseek import BraveSearch, SearXNGSearch
 
         brave = BraveSearch(api_keys="test-key")
         self.assertTrue(brave._is_configured())
