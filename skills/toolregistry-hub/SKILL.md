@@ -169,7 +169,7 @@ curl -s -X POST "$TOOLREGISTRY_HUB_URL/tools/web/websearch/search" \
   -H "Content-Type: application/json" \
   -d '{"query": "rust programming language", "count": 5}' | jq .
 
-# Specific engine: brave, tavily, searxng, brightdata, scrapeless, serper, reddit, github
+# Specific engine: brave, tavily, searxng, brightdata, scrapeless, serper, reddit, github, mwmbl, marginalia, yacy
 curl -s -X POST "$TOOLREGISTRY_HUB_URL/tools/web/websearch/search" \
   -H "Authorization: Bearer $TOOLREGISTRY_HUB_TOKEN" \
   -H "Content-Type: application/json" \
