@@ -71,11 +71,10 @@ class YacySearch(BaseSearch):
             if not page_results:
                 break
             results.extend(page_results)
-            offset = len(results)
-            if len(page_results) < remaining:
-                # Backend returned short page — no more results available
+            new_offset = len(results)
+            if new_offset == offset:
                 break
-
+            offset = new_offset
         return results[:max_results] if results else []
 
     def _search_impl(self, query: str, **kwargs: Any) -> list[SearchResult]:
