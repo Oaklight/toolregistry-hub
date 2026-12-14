@@ -61,6 +61,9 @@ reader_image = [
 reader_plus = [
     "pdfplumber>=0.10.0",
 ]
+websearch = [
+    "websearch @ git+https://github.com/Oaklight/websearch.git@master",
+]
 server_core = [
     # The runtime source manager and the gateway are the launcher path.  The
     # core floor repeats the ``@tool_metadata`` requirement so an extra

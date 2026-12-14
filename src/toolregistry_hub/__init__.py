@@ -38,10 +38,14 @@ from .think_tool import ThinkTool
 from .unit_converter import UnitConverter
 from .websearch import (
     BraveSearch,
+    GitHubSearch,
+    MarginaliaSearch,
+    MwmblSearch,
     SearchResult,
     SearXNGSearch,
     SerperSearch,
     TavilySearch,
+    YacySearch,
 )
 
 __all__ = [
@@ -67,9 +71,13 @@ __all__ = [
     # ------- WebSearch tools -------
     "SearchResult",
     "BraveSearch",
+    "GitHubSearch",
+    "MarginaliaSearch",
+    "MwmblSearch",
     "SearXNGSearch",
     "SerperSearch",
     "TavilySearch",
+    "YacySearch",
     "BoardStore",
     "BoardTools",
     "CronTool",
