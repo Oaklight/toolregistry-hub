@@ -5,10 +5,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from toolregistry_hub._vendor.httpclient import HTTPError, HttpTimeoutError
+from toolregistry_hub.websearch._vendor.httpclient import HTTPError, HttpTimeoutError
 from toolregistry_hub.websearch.base import SearchBackendError
+from toolregistry_hub.websearch.engines.brightdata import BrightDataSearch
 from toolregistry_hub.websearch.search_result import SearchResult
-from toolregistry_hub.websearch.websearch_brightdata import BrightDataSearch
 
 
 def _make_mock_response(text="", headers=None, status_code=200):
@@ -25,7 +25,7 @@ class TestBrightDataSearch:
     """Test cases for BrightDataSearch class."""
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_init_with_api_token(self, mock_ensure):
         """Test initialization with API token."""
@@ -34,7 +34,7 @@ class TestBrightDataSearch:
         assert search.zone == "mcp_unlocker"  # Default zone
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_init_with_custom_zone(self, mock_ensure):
         """Test initialization with custom zone."""
@@ -42,7 +42,7 @@ class TestBrightDataSearch:
         assert search.zone == "custom_zone"
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     @patch.dict("os.environ", {"BRIGHTDATA_API_KEY": "env_token"})
     def test_init_from_env(self, mock_ensure):
@@ -51,7 +51,7 @@ class TestBrightDataSearch:
         assert search.api_key_parser.api_keys[0] == "env_token"
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     @patch.dict(
         "os.environ",
@@ -70,7 +70,7 @@ class TestBrightDataSearch:
             assert not search._is_configured()
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_build_headers(self, mock_ensure):
         """Test _build_headers method includes official MCP headers."""
@@ -84,9 +84,9 @@ class TestBrightDataSearch:
         assert headers["x-mcp-tool"] == "search_engine"
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_basic(self, mock_client, mock_ensure):
         """Test basic search functionality."""
         mock_response = _make_mock_response(
@@ -125,9 +125,9 @@ class TestBrightDataSearch:
         assert results[1].title == "Test Result 2"
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_with_pagination(self, mock_client, mock_ensure):
         """Test search with pagination cursor."""
         mock_response = _make_mock_response(text=json.dumps({"organic": []}))
@@ -146,9 +146,9 @@ class TestBrightDataSearch:
         assert "start=20" in payload["url"]  # Page 2 = start at 20
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_empty_query(self, mock_client, mock_ensure):
         """Test search with empty query."""
         search = BrightDataSearch(api_keys="test_token")
@@ -158,9 +158,9 @@ class TestBrightDataSearch:
         mock_client.assert_not_called()
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_timeout_error(self, mock_client, mock_ensure):
         """A timeout is a backend failure, not an empty result set (#211)."""
         mock_client_instance = MagicMock()
@@ -174,9 +174,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_http_401_error(self, mock_client, mock_ensure):
         """Test search with 401 authentication error raises SearchBackendError."""
         mock_client_instance = MagicMock()
@@ -192,9 +192,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_http_422_error(self, mock_client, mock_ensure):
         """Test search with 422 zone error raises SearchBackendError."""
         mock_client_instance = MagicMock()
@@ -210,9 +210,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_http_429_error(self, mock_client, mock_ensure):
         """Test search with 429 rate limit error raises SearchBackendError."""
         mock_client_instance = MagicMock()
@@ -228,9 +228,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_json_decode_error(self, mock_client, mock_ensure):
         """Test search with invalid JSON response raises SearchBackendError."""
         mock_response = _make_mock_response(text="Invalid JSON")
@@ -246,9 +246,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_brd_err_suspended(self, mock_client, mock_ensure):
         """Test that x-brd-err-code: client_10020 raises SearchBackendError."""
         mock_response = _make_mock_response(
@@ -270,9 +270,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_brd_err_usage_limit(self, mock_client, mock_ensure):
         """Test that x-brd-err-code: client_10100 raises SearchBackendError."""
         mock_response = _make_mock_response(
@@ -294,9 +294,9 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_empty_body(self, mock_client, mock_ensure):
         """Test that HTTP 200 with empty body raises SearchBackendError."""
         mock_response = _make_mock_response(text="")
@@ -312,7 +312,7 @@ class TestBrightDataSearch:
             search.search("test query")
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_parse_results(self, mock_ensure):
         """Test parsing of API results."""
@@ -344,7 +344,7 @@ class TestBrightDataSearch:
         assert results[0].score == 0.95  # Position-based scoring: 1.0 - (1 * 0.05)
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_parse_results_empty(self, mock_ensure):
         """Test parsing of empty results."""
@@ -354,7 +354,7 @@ class TestBrightDataSearch:
         assert results == []
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_parse_results_missing_fields(self, mock_ensure):
         """Test parsing results with missing fields."""
@@ -374,9 +374,9 @@ class TestBrightDataSearch:
         assert results[0].content == "No description available"
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_max_results_pagination(self, mock_client, mock_ensure):
         """Test search with max_results > 20 triggers pagination."""
         mock_response = _make_mock_response(text=json.dumps({"organic": []}))
@@ -394,9 +394,9 @@ class TestBrightDataSearch:
         assert mock_client_instance.post.call_count == 3
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_search_max_results_cap(self, mock_client, mock_ensure):
         """Test that max_results is capped at 180."""
         mock_response = _make_mock_response(text=json.dumps({"organic": []}))
@@ -414,7 +414,7 @@ class TestBrightDataSearch:
         assert mock_client_instance.post.call_count == 9
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_check_brd_error_no_error(self, mock_ensure):
         """Test _check_brd_error passes when no error header is present."""
@@ -423,7 +423,7 @@ class TestBrightDataSearch:
         BrightDataSearch._check_brd_error(mock_response)
 
     @patch(
-        "toolregistry_hub.websearch.websearch_brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
+        "toolregistry_hub.websearch.engines.brightdata.BrightDataSearch._ensure_zone_exists_for_all_keys"
     )
     def test_check_brd_error_unknown_code(self, mock_ensure):
         """Test _check_brd_error raises on unknown error code."""
@@ -436,7 +436,7 @@ class TestBrightDataSearch:
         with pytest.raises(SearchBackendError, match="client_99999"):
             BrightDataSearch._check_brd_error(mock_response)
 
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_activate_account_success(self, mock_client):
         """Test activate_account returns True on success."""
         mock_response = _make_mock_response(
@@ -452,7 +452,7 @@ class TestBrightDataSearch:
         result = BrightDataSearch.activate_account("test_key")
         assert result is True
 
-    @patch("toolregistry_hub.websearch.websearch_brightdata.Client")
+    @patch("toolregistry_hub.websearch.engines.brightdata.Client")
     def test_activate_account_failure(self, mock_client):
         """Test activate_account returns False on failure."""
         mock_response = _make_mock_response(text="", status_code=401)

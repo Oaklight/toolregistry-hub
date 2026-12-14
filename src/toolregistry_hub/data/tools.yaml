@@ -85,7 +85,7 @@ tools:
     tags: [network, read_only]
 
   - type: python
-    class: toolregistry_hub.websearch.websearch_unified.WebSearch
+    class: toolregistry_hub.websearch_tool.WebSearch
     namespace: web
     tags: [network, read_only]
 

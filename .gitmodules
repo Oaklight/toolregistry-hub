@@ -1,3 +1,6 @@
 [submodule "src/toolregistry_hub/bashtool"]
 	path = src/toolregistry_hub/bashtool
 	url = https://github.com/Oaklight/bashtool.git
+[submodule "src/toolregistry_hub/websearch"]
+	path = src/toolregistry_hub/websearch
+	url = https://github.com/Oaklight/websearch.git

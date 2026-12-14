@@ -4,10 +4,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from toolregistry_hub._vendor.httpclient import HTTPError, HttpTimeoutError
+from toolregistry_hub.websearch._vendor.httpclient import HTTPError, HttpTimeoutError
 from toolregistry_hub.websearch.base import SearchBackendError
+from toolregistry_hub.websearch.engines.scrapeless import ScrapelessSearch
 from toolregistry_hub.websearch.search_result import SearchResult
-from toolregistry_hub.websearch.websearch_scrapeless import ScrapelessSearch
 
 
 class TestScrapelessSearch:
@@ -48,7 +48,7 @@ class TestScrapelessSearch:
         assert headers["Content-Type"] == "application/json"
         assert headers["X-API-Key"] == "test_key"
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_basic(self, mock_client):
         """Test basic search functionality."""
         mock_response = MagicMock()
@@ -82,7 +82,7 @@ class TestScrapelessSearch:
         assert results[0].title == "Test Result 1"
         assert results[0].url == "https://example1.com"
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_empty_query(self, mock_client):
         """Test search with empty query."""
         search = ScrapelessSearch(api_keys="test_key")
@@ -91,7 +91,7 @@ class TestScrapelessSearch:
         assert results == []
         mock_client.assert_not_called()
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_timeout_error(self, mock_client):
         """Test search with timeout error."""
         mock_client_instance = MagicMock()
@@ -104,7 +104,7 @@ class TestScrapelessSearch:
         with pytest.raises(SearchBackendError, match="timed out"):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_http_401_error(self, mock_client):
         """Test search with 401 authentication error."""
         mock_response = MagicMock()
@@ -123,7 +123,7 @@ class TestScrapelessSearch:
         with pytest.raises(SearchBackendError):
             search.search("test query")
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_http_429_error(self, mock_client):
         """Test search with 429 rate limit error."""
         mock_response = MagicMock()
@@ -176,7 +176,7 @@ class TestScrapelessSearch:
 
         assert results == []
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_request_payload(self, mock_client):
         """Test that request payload is correctly formatted."""
         mock_response = MagicMock()
@@ -200,7 +200,7 @@ class TestScrapelessSearch:
         assert payload["input"]["q"] == "test query"
         assert payload["async"] is False
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_with_language_and_country(self, mock_client):
         """Test search with custom language and country."""
         mock_response = MagicMock()
@@ -222,7 +222,7 @@ class TestScrapelessSearch:
         assert payload["input"]["hl"] == "zh-CN"
         assert payload["input"]["gl"] == "cn"
 
-    @patch("toolregistry_hub.websearch.websearch_scrapeless.Client")
+    @patch("toolregistry_hub.websearch.engines.scrapeless.Client")
     def test_search_max_results_cap(self, mock_client):
         """Test that max_results is properly handled."""
         mock_response = MagicMock()

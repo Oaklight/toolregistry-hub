@@ -22,8 +22,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 import pytest
 from dotenv import load_dotenv
 
-from toolregistry_hub._vendor.structlog import setup_logging
-from toolregistry_hub.websearch import websearch_brightdata, websearch_scrapeless
+from toolregistry_hub.websearch._vendor.structlog import setup_logging
+from toolregistry_hub.websearch.engines import brightdata as websearch_brightdata
+from toolregistry_hub.websearch.engines import scrapeless as websearch_scrapeless
 
 # Configure logger for debugging
 logger = setup_logging(level="DEBUG", renderer="console")

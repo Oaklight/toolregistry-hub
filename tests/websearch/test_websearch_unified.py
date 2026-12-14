@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from toolregistry_hub.websearch.search_result import SearchResult
-from toolregistry_hub.websearch.websearch_unified import (
+from toolregistry_hub.websearch.unified import (
     _DEFAULT_PRIORITY,
     _ENGINE_REGISTRY,
     EngineName,
@@ -300,7 +300,7 @@ class TestEngineLoading:
         fake_cls = MagicMock(return_value=instance)
 
         with patch(
-            "toolregistry_hub.websearch.websearch_unified._load_engine_class",
+            "toolregistry_hub.websearch.unified._load_engine_class",
             return_value=fake_cls,
         ):
             ws = WebSearch()
@@ -311,7 +311,7 @@ class TestEngineLoading:
         # __init__ warms the cache for every engine in the registry (one
         # construction call per entry); after that, repeat lookups
         # for "brave" must hit the cache rather than re-instantiate.
-        from toolregistry_hub.websearch.websearch_unified import _ENGINE_REGISTRY
+        from toolregistry_hub.websearch.unified import _ENGINE_REGISTRY
 
         assert fake_cls.call_count == len(_ENGINE_REGISTRY)
 
@@ -321,7 +321,7 @@ class TestEngineLoading:
         fake_cls = MagicMock(return_value=instance)
 
         with patch(
-            "toolregistry_hub.websearch.websearch_unified._load_engine_class",
+            "toolregistry_hub.websearch.unified._load_engine_class",
             return_value=fake_cls,
         ):
             ws = WebSearch()
@@ -331,7 +331,7 @@ class TestEngineLoading:
         fake_cls = MagicMock(side_effect=ValueError("missing keys"))
 
         with patch(
-            "toolregistry_hub.websearch.websearch_unified._load_engine_class",
+            "toolregistry_hub.websearch.unified._load_engine_class",
             return_value=fake_cls,
         ):
             ws = WebSearch()

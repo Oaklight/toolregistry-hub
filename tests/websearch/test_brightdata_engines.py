@@ -15,7 +15,7 @@ import json
 import os
 from urllib.parse import quote_plus
 
-from toolregistry_hub._vendor.httpclient import Client, HTTPError
+from toolregistry_hub.websearch._vendor.httpclient import Client, HTTPError
 
 
 def build_search_url(engine: str, query: str, page: int = 0) -> str:
