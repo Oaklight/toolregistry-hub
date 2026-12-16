@@ -1,6 +1,7 @@
 """Unit tests for FileOps module."""
 
 import os
+import stat
 import tempfile
 
 import pytest
@@ -122,12 +123,43 @@ class TestFileOps:
         with pytest.raises(ValueError, match="Refusing to write through symlink"):
             FileOps.write(link_path, "new content")
 
-    def test_write_rejects_tmp_symlink(self):
-        new_file = os.path.join(self.temp_dir, "new.txt")
-        tmp_link = f"{new_file}.tmp"
-        os.symlink(self.test_file, tmp_link)
-        with pytest.raises(ValueError, match="Refusing to write through symlink"):
-            FileOps.write(new_file, "new content")
+    def test_write_rejects_symlinked_parent(self):
+        # a/b/c where ``a`` is a symlink — should be rejected
+        real_dir = os.path.join(self.temp_dir, "real")
+        os.makedirs(real_dir)
+        link_dir = os.path.join(self.temp_dir, "linkdir")
+        os.symlink(real_dir, link_dir)
+        target = os.path.join(link_dir, "new.txt")
+        with pytest.raises(ValueError, match="symlinked parent"):
+            FileOps.write(target, "new content")
+
+    def test_write_overwrite_preserves_utf16_encoding(self):
+        # Existing UTF-16 file: overwrite must keep UTF-16, not silently convert to UTF-8
+        content = "hello utf16"
+        with open(self.test_file, "wb") as f:
+            f.write(b"\xff\xfe" + content.encode("utf-16-le"))
+        digest = self._read()["digest"]
+        FileOps.write(self.test_file, "new utf16", digest=digest)
+        with open(self.test_file, "rb") as f:
+            raw = f.read()
+        assert raw.startswith(b"\xff\xfe")
+        assert raw[2:].decode("utf-16-le") == "new utf16"
+
+    def test_write_overwrite_preserves_crlf(self):
+        with open(self.test_file, "wb") as f:
+            f.write(b"line1\r\nline2\r\n")
+        digest = self._read()["digest"]
+        FileOps.write(self.test_file, "a\nb\n", digest=digest)
+        with open(self.test_file, "rb") as f:
+            raw = f.read()
+        assert b"\r\n" in raw
+
+    def test_write_preserves_permissions(self):
+        os.chmod(self.test_file, 0o600)
+        digest = self._read()["digest"]
+        FileOps.write(self.test_file, "new content", digest=digest)
+        mode = stat.S_IMODE(os.stat(self.test_file).st_mode)
+        assert mode == 0o600
 
     # ── edit ─────────────────────────────────────────────────────────────
 
@@ -235,12 +267,26 @@ class TestFileOps:
         with pytest.raises(ValueError, match="Refusing to write through symlink"):
             FileOps.edit(link_path, "Hello", "Hi", digest=digest)
 
-    def test_edit_rejects_tmp_symlink(self):
+    def test_edit_rejects_symlinked_parent(self):
+        real_dir = os.path.join(self.temp_dir, "real2")
+        os.makedirs(real_dir)
+        link_dir = os.path.join(self.temp_dir, "linkdir2")
+        os.symlink(real_dir, link_dir)
+        existing = os.path.join(real_dir, "victim.txt")
+        with open(existing, "w") as f:
+            f.write("AAA\nBBB\n")
+        digest = FileOps.read(existing)["digest"]
+        target = os.path.join(link_dir, "victim.txt")
+        with pytest.raises(ValueError, match="symlinked parent"):
+            FileOps.edit(target, "AAA", "XXX", digest=digest)
+
+    def test_edit_atomic_write_cleans_up_temp(self):
         digest = self._read()["digest"]
-        tmp_link = f"{self.test_file}.tmp"
-        os.symlink(self.test_file, tmp_link)
-        with pytest.raises(ValueError, match="Refusing to write through symlink"):
-            FileOps.edit(self.test_file, "Hello", "Hi", digest=digest)
+        FileOps.edit(self.test_file, "Hello", "Hi", digest=digest)
+        # Randomised tmp names — no leftover .tmp files in parent dir
+        parent = os.path.dirname(self.test_file)
+        leftovers = [f for f in os.listdir(parent) if ".tmp." in f]
+        assert leftovers == []
 
     # ── internal utilities ───────────────────────────────────────────────
 
