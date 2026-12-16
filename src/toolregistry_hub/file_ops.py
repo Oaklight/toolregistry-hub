@@ -1,8 +1,13 @@
 """Atomic file operations toolkit for LLM agents."""
 
+import contextlib
 import difflib
 import hashlib
 import os
+import stat
+import tempfile
+import uuid
+from pathlib import Path
 from typing import Literal, TypedDict
 
 from toolregistry import ToolTag
@@ -91,12 +96,42 @@ class FileOps:
 
     @staticmethod
     def _assert_not_symlink(path: str) -> None:
-        """Reject writes through symlinks."""
+        """Reject writes through symlinks (leaf + parent components)."""
+        # Leaf check: reject if the path itself is a symlink.
         if os.path.islink(path):
             raise ValueError(
                 f"Refusing to write through symlink: {path}. "
                 "Resolve the symlink and pass the real target path explicitly."
             )
+        # Parent-directory check: walk up to catch a/b/c where ``a`` is a symlink.
+        # Only checks components that actually exist on disk; nonexistent parents
+        # (new file in new dir) are skipped — they will be mkdir'd by the caller
+        # or fail naturally on write.
+        parent = os.path.dirname(os.path.abspath(path))
+        cur = parent
+        while True:
+            if os.path.exists(cur) and os.path.islink(cur):
+                raise ValueError(
+                    f"Refusing to write through symlinked parent: {cur} "
+                    f"(from {path}). Resolve the symlink and pass the real target path."
+                )
+            nxt = os.path.dirname(cur)
+            if nxt == cur:
+                break
+            # Stop once we leave the parent chain — no need to walk to "/"
+            # if parent itself is shallow.
+            if len(cur) < len(parent) and cur == os.path.dirname(parent):
+                # already checked all ancestors of parent; can stop at filesystem root below
+                pass
+            cur = nxt
+            if cur == os.path.dirname(cur):
+                # reached filesystem root
+                if os.path.islink(cur):
+                    raise ValueError(
+                        f"Refusing to write through symlink: {cur}. "
+                        "Resolve the symlink and pass the real target path explicitly."
+                    )
+                break
 
     @staticmethod
     def _assert_digest(path: str, digest: str | None, raw: bytes) -> None:
@@ -108,6 +143,86 @@ class FileOps:
             )
         if digest != FileOps._digest(raw):
             raise ValueError("File changed since digest was issued; read it again")
+
+    @staticmethod
+    def _atomic_write(path: str, data: bytes) -> None:
+        """Write *data* to *path* atomically, cross-platform.
+
+        - Temp file is created in the same directory as *path* (same filesystem → atomic rename).
+        - Name is randomised (pid + uuid) to avoid TOCTOU / predictable-name attacks.
+        - Original permission bits are preserved when the target already exists.
+        - Falls back to a direct (non-atomic) write if the atomic path fails
+          (e.g. cross-device rename on some mounts).
+        - Works on Linux, macOS, and Windows (``os.replace`` overwrites atomically on all three;
+          ``chmod`` is best-effort on Windows where it only affects the read-only flag).
+        """
+        abs_path = os.path.abspath(path)
+        parent = os.path.dirname(abs_path) or "."
+
+        # Preserve permission bits if target exists (best-effort on Windows).
+        orig_mode: int | None = None
+        target_existed = os.path.exists(abs_path)
+        if target_existed:
+            with contextlib.suppress(OSError):
+                orig_mode = stat.S_IMODE(os.stat(abs_path).st_mode)
+
+        # Ensure parent directory exists (matches CCC's mkdir-before-write).
+        if parent and not os.path.exists(parent):
+            os.makedirs(parent, exist_ok=True)
+
+        tmp_path: str | None = None
+        try:
+            # Use a randomised name in the same directory.  ``delete=False`` so
+            # we control the lifecycle; ``os.replace`` needs the file closed
+            # first on Windows.
+            fd, tmp_path = tempfile.mkstemp(
+                prefix=f".{Path(abs_path).name}.tmp.{os.getpid()}.",
+                suffix=f".{uuid.uuid4().hex[:8]}",
+                dir=parent,
+            )
+            try:
+                if orig_mode is not None:
+                    with contextlib.suppress(AttributeError, OSError, PermissionError):
+                        os.fchmod(fd, orig_mode)  # noqa: SIM105 — suppress is clearer but this branch needs explicit comment
+                os.write(fd, data)
+                with contextlib.suppress(OSError):
+                    os.fsync(fd)
+            finally:
+                os.close(fd)
+
+            # Apply chmod after close for platforms where fchmod was unavailable.
+            if orig_mode is not None:
+                with contextlib.suppress(OSError):
+                    os.chmod(tmp_path, orig_mode)
+
+            # Atomic replace — overwrites on POSIX and Windows alike.
+            os.replace(tmp_path, abs_path)
+            tmp_path = None  # successfully moved; don't unlink
+
+        except OSError:
+            # Clean up temp file if we created one.
+            if tmp_path is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_path)
+            # Fallback: direct write (non-atomic but best we can do).
+            try:
+                with open(abs_path, "wb") as f:
+                    f.write(data)
+                    try:
+                        f.flush()
+                        os.fsync(f.fileno())
+                    except OSError:
+                        pass
+                if orig_mode is not None:
+                    with contextlib.suppress(OSError):
+                        os.chmod(abs_path, orig_mode)
+            except OSError:
+                raise
+
+        finally:
+            if tmp_path is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_path)
 
     # ======================
     #  Public Tools
@@ -267,11 +382,7 @@ class FileOps:
             new_content = new_content.replace("\n", "\r\n")
 
         encoded = bom + new_content.encode(encoding)
-        tmp_path = f"{path}.tmp"
-        FileOps._assert_not_symlink(tmp_path)
-        with open(tmp_path, "wb") as f:
-            f.write(encoded)
-        os.replace(tmp_path, path)
+        FileOps._atomic_write(path, encoded)
 
         return EditResult(diff=diff_output, digest=FileOps._digest(encoded))
 
@@ -300,14 +411,14 @@ class FileOps:
         """Write content to a file.
 
         Existing files require a digest from ``read(path)``.  New files can be
-        created without a digest.  ``mode="append"`` appends content without
+        created without a digest.  ``mode=\"append\"`` appends content without
         requiring the caller to provide the full original file content.
 
         Args:
             path: Destination file path.
             content: Content to write or append.
             digest: Required when the file already exists.
-            mode: ``"overwrite"`` or ``"append"``.
+            mode: ``\"overwrite\"`` or ``\"append\"``.
 
         Returns:
             Dict with updated ``digest``.
@@ -324,14 +435,21 @@ class FileOps:
         if mode == "append" and existing:
             existing_text, encoding, bom = FileOps._decode(existing)
             raw = bom + (existing_text + content).encode(encoding)
+        elif existing:
+            # Overwrite existing file: preserve original encoding instead of
+            # silently converting to utf-8 (e.g. utf-16 files would corrupt).
+            # Normalise CRLF the same way ``edit`` does.
+            _existing_text, encoding, bom = FileOps._decode(existing)
+            # Detect dominant line ending of the existing file to preserve it.
+            line_ending = FileOps._detect_line_ending(_existing_text)
+            normalised = content.replace("\r\n", "\n")
+            if line_ending == "\r\n":
+                normalised = normalised.replace("\n", "\r\n")
+            raw = bom + normalised.encode(encoding)
         else:
             raw = content.encode("utf-8")
 
-        tmp_path = f"{path}.tmp"
-        FileOps._assert_not_symlink(tmp_path)
-        with open(tmp_path, "wb") as f:
-            f.write(raw)
-        os.replace(tmp_path, path)
+        FileOps._atomic_write(path, raw)
 
         return WriteResult(digest=FileOps._digest(raw))
 
