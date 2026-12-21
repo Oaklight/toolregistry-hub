@@ -9,7 +9,7 @@ import pytest
 
 from toolregistry_hub.server import admin_cli, cli
 
-pytest.importorskip("toolregistry.admin.extensions")
+pytest.importorskip("toolregistry_server.admin.extensions")
 
 
 class _Info:

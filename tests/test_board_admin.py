@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("toolregistry.admin.extensions")
+pytest.importorskip("toolregistry_server.admin.extensions")
 
 from toolregistry import ToolRegistry  # noqa: E402
-from toolregistry.admin.extensions import (  # noqa: E402
+from toolregistry_server.admin.extensions import (  # noqa: E402
     ADMIN_EXTENSION_API,
     prepare_extensions,
 )
-from toolregistry.admin.server import AdminServer  # noqa: E402
+from toolregistry_server.admin.server import AdminServer  # noqa: E402
 
 from toolregistry_hub.board.admin import BoardAdminExtension  # noqa: E402
 
