@@ -29,15 +29,15 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("toolregistry.admin.extensions")
+pytest.importorskip("toolregistry_server.admin.extensions")
 
-from toolregistry.admin import ADMIN_EXTENSION_API  # noqa: E402
-from toolregistry.admin.extensions import prepare_extensions  # noqa: E402
+from toolregistry_server.admin import ADMIN_EXTENSION_API  # noqa: E402
+from toolregistry_server.admin.extensions import prepare_extensions  # noqa: E402
 
 from toolregistry_hub.board.admin import BoardAdminExtension  # noqa: E402
 
 #: Extension names and nav group keys share the documented core rule
-#: (``toolregistry.admin.extensions._NAME_RE``).
+#: (``toolregistry_server.admin.extensions._NAME_RE``).
 NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 #: URL prefix of every extension asset, relative to the panel root.
@@ -82,7 +82,7 @@ def _read_core_css() -> tuple[list[str], str] | None:
     """
     found: list[str] = []
     chunks: list[str] = []
-    admin = resources.files("toolregistry.admin")
+    admin = resources.files("toolregistry_server.admin")
     for name in _CORE_CSS_NAMES:
         resource = admin.joinpath("css", name)
         if resource.is_file():
@@ -157,7 +157,7 @@ def _core_nav_groups() -> set[str]:
     is visible here.
     """
     groups: set[str] = set()
-    admin = resources.files("toolregistry.admin")
+    admin = resources.files("toolregistry_server.admin")
     shell = admin.joinpath("admin.html")
     if shell.is_file():
         groups.update(
@@ -246,7 +246,7 @@ def test_board_css_uses_only_tokens_core_defines() -> None:
     core_css = _read_core_css()
     if core_css is None:
         pytest.skip(
-            "installed toolregistry.admin ships no css/base.css or "
+            "installed toolregistry_server.admin ships no css/base.css or "
             "css/components.css; the core CSS token contract postdates this core"
         )
     assert core_css is not None  # narrowed for type checkers
