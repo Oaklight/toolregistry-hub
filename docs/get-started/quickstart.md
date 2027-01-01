@@ -14,6 +14,11 @@ author: Oaklight
 
 请先完成 [安装](installation.md)。
 
+裸安装已包含 Calculator、DateTime、FileOps、FileSearch 与 Fetch。
+`BashTool` 需要 `pip install toolregistry-hub[bashtool]`，网络搜索需要
+`pip install toolregistry-hub[polyseek]`（两者都包含在
+`toolregistry-hub[server]` 中）。
+
 ## 试试看
 
 ### 数学与单位
@@ -53,7 +58,7 @@ FileOps.edit("config.py",
 
 ```python
 from toolregistry_hub import Fetch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 Fetch().fetch_content("https://example.com")         # 提取页面内容
 
@@ -80,7 +85,7 @@ print(result["stdout"])  # Python 3.11.5
 ```bash
 pip install toolregistry-hub[server]
 toolregistry-hub openapi --port 8000
-# → API 文档地址：http://localhost:8000/docs
+# → API 文档地址：http://localhost:8000/openapi/docs
 ```
 
 ## 接下来做什么？

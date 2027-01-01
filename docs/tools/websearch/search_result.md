@@ -24,8 +24,8 @@
 ## 使用示例
 
 ```python
-from toolregistry_hub.websearch import BingSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from polyseek import BingSearch
+from polyseek.search_result import SearchResult
 
 # 使用Bing搜索
 bing_search = BingSearch()

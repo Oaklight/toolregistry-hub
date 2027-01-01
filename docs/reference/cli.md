@@ -40,12 +40,10 @@ Hub 专属选项可以放在命令之前或之后。
   没有意义，会被移除。
 - 启动器自己打印 Hub 横幅与更新检查（服务器横幅被抑制），并在启动服务器前
   设置 `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`。前台进程始终运行
-  Hub app，因此 `local-hub run` 不受影响。toolregistry-server 0.9.0 不读取
-  该变量：它分离启动的 hub（`local-hub ensure`，或未加 `--no-spawn` 的
-  `hub-shim`）实际执行 `toolregistry-server local-hub run --config <预设>`，
-  由于服务器会加载 Python 源码，预设工具仍会提供，但 Hub 专属辅助功能
-  （discovery 辅助工具、`toolcall_reason` 注入、管理面板）不会应用到该进程。
-  这种情况下启动器会在 stderr 打印一条警告。
+  Hub app，因此 `local-hub run` 不受影响。toolregistry-server 0.13.0 会读取
+  该变量，因此分离启动的 hub（`local-hub ensure`，或未加 `--no-spawn` 的
+  `hub-shim`）会通过 Hub 启动器并带上 Hub 辅助功能。旧版服务器会忽略该变量，
+  此时启动器会在 stderr 打印警告。
 - `toolregistry-hub <command> --help` 显示翻译后命令的服务器选项；
   `toolregistry-hub --help` 列出 Hub 命令与标志。
 
@@ -60,9 +58,13 @@ Hub 专属选项可以放在命令之前或之后。
 
 | 标志 | 默认值 | 描述 |
 |------|--------|------|
-| `--admin-port PORT` | — | 在指定端口启用核心管理面板 |
 | `--tool-discovery` / `--no-tool-discovery` | 启用 | 通过 `discover_tools` 渐进式工具披露 |
 | `--think-augment` / `--no-think-augment` | 启用 | 向工具 schema 注入 `toolcall_reason` 属性 |
+
+管理面板是网关的一个前端。可在 `openapi`、HTTP `mcp` 传输或 `gateway` 命令上
+传入 `--admin --admin-token-file PATH`（或 `--admin-token TOKEN`）；面板在同一
+端口的 `/admin` 提供，并需要独立于服务令牌的运维令牌。旧的 Hub 专属
+`--admin-port` 参数已移除。
 
 ## 命令
 
@@ -87,6 +89,7 @@ toolregistry-hub openapi [OPTIONS]
 | `--profile {remote,local}` | 无 | 部署 profile 过滤（见下方） |
 | `--config-reload` / `--no-config-reload` | 关闭 | 配置文件变更时自动重载 |
 | `--reload` | — | 开发环境自动重载 |
+| `--admin` / `--admin-token-file PATH` | 关闭 | 在 `/admin` 提供网关管理面板（需要运维令牌） |
 
 ### `mcp`
 
@@ -113,7 +116,9 @@ toolregistry-hub mcp [OPTIONS]
 ### `gateway`
 
 在单进程中同时提供 OpenAPI 与 MCP。这是服务器命令；完整选项见
-`toolregistry-hub gateway --help`。
+`toolregistry-hub gateway --help`，包括管理面板参数
+`--admin --admin-token-file PATH` 与前端开关 `--openapi` / `--no-openapi`、
+`--mcp` / `--no-mcp`、`--sse` / `--no-sse`。
 
 ```bash
 toolregistry-hub gateway [OPTIONS]
@@ -138,12 +143,9 @@ toolregistry-hub local-hub [run|ensure|stop|status] [OPTIONS]
 
 启动器在运行服务器前设置 `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`，
 读取该变量的服务器会通过 Hub 启动器以解析后的预设启动分离的 hub。
-toolregistry-server 0.9.0 忽略该变量：此时它启动的分离 hub 是
-`toolregistry-server local-hub run --config <预设>`，它会提供预设工具（服务器
-加载 Python 源码），但不应用 Hub 专属辅助功能（discovery 辅助工具、
-`toolcall_reason` 注入、管理面板）。当启动器预期启动分离的 hub 而当前安装的
-服务器不读取该变量时，它会在 stderr 打印警告。`run` 动作不受影响：它在启动器
-进程内使用 Hub app 提供服务。
+toolregistry-server 0.13.0 会读取它；旧版服务器忽略该变量，当启动器预期启动
+分离的 hub 而当前安装的服务器不读取它时会在 stderr 打印警告。`run` 动作不受
+影响：它在启动器进程内使用 Hub app 提供服务。
 
 ### `hub-shim`
 

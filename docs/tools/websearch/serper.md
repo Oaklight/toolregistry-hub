@@ -46,7 +46,7 @@ Serper 搜索提供了通过 Serper API 获取 Google 搜索结果的功能。
 ### 基本使用
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 # 创建 Serper 搜索实例
 serper_search = SerperSearch()
@@ -66,7 +66,7 @@ for result in results:
 ### 使用多个 API 密钥
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 # 创建使用多个 API 密钥进行负载均衡的搜索实例
 api_keys = "key1,key2,key3"
@@ -86,7 +86,7 @@ for result in results:
 ### 高级搜索参数
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 serper_search = SerperSearch()
 

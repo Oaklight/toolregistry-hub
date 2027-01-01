@@ -19,6 +19,11 @@ ToolRegistry Hub 首先是一个 **Python 库**。每个工具都可以直接在
     | **延迟** | 直接函数调用 | HTTP / stdio 往返 |
     | **依赖** | 极少（主要是标准库） | FastAPI、uvicorn 或 MCP SDK |
 
+`BashTool` 由可选 extra `bashtool` 提供，`WebSearch` 与各搜索引擎由可选
+extra `polyseek` 提供；请安装 `toolregistry-hub[bashtool]` 与
+`toolregistry-hub[polyseek]`（两者都包含在 `toolregistry-hub[server]` 中）。
+裸安装无需它们即可导入。
+
 !!! tip "初次使用？"
     请先阅读[安装](../get-started/installation.md)和[快速上手](../get-started/quickstart.md)。
 
@@ -100,7 +105,7 @@ BashTool 内置拒绝列表，会阻止危险命令（`rm -rf /`、`sudo`、fork
 
 ```python
 from toolregistry_hub import Fetch, BraveSearch, TavilySearch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # 抓取并提取 URL 内容
 content = Fetch().fetch_content("https://example.com")

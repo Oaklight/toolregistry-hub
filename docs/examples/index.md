@@ -64,7 +64,7 @@ info = PathInfo.info("/path/to/file")
 
 ```python
 from toolregistry_hub import Fetch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # 抓取网页内容
 Fetch().fetch_content("https://example.com")
@@ -78,7 +78,7 @@ for r in results:
 
 !!! tip "指定搜索引擎"
     ```python
-    from toolregistry_hub.websearch import BraveSearch, TavilySearch
+    from polyseek import BraveSearch, TavilySearch
 
     brave = BraveSearch()          # 需设置 BRAVE_API_KEY
     tavily = TavilySearch()        # 需设置 TAVILY_API_KEY
@@ -99,7 +99,7 @@ pip install toolregistry-hub[server]
 
 # 启动 — 默认加载所有工具
 toolregistry-hub openapi --port 8000
-# → Swagger UI: http://localhost:8000/docs
+# → Swagger UI: http://localhost:8000/openapi/docs
 ```
 
 ```python

@@ -19,7 +19,7 @@
 ### 迁移前（已废弃）
 
 ```python
-from toolregistry_hub.websearch import BingSearch
+from polyseek import BingSearch
 
 search = BingSearch()
 results = search.search("query", max_results=5)
@@ -28,7 +28,7 @@ results = search.search("query", max_results=5)
 ### 迁移后（推荐）
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 search = BraveSearch()  # 需要设置 BRAVE_API_KEY 环境变量
 results = search.search("query", max_results=5)

@@ -57,7 +57,7 @@ Scrapeless 不提供传统的免费额度，但提供有竞争力的定价：
 ### 基本 Google 搜索
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # 创建 Scrapeless 搜索实例
 scrapeless_search = ScrapelessSearch()
@@ -77,7 +77,7 @@ for result in results:
 ### 使用多个 API 密钥
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # 使用多个 API 密钥进行负载均衡
 api_keys = "key1,key2,key3"
@@ -97,7 +97,7 @@ for result in results:
 ### 使用语言和国家参数搜索
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # 创建搜索实例
 scrapeless_search = ScrapelessSearch()
@@ -136,7 +136,7 @@ for result in cn_results:
 ### 自定义 API 配置
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # 创建自定义配置的搜索实例
 scrapeless_search = ScrapelessSearch(
@@ -165,7 +165,7 @@ for result in results:
 ### 多地区搜索对比
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # 创建搜索实例
 scrapeless_search = ScrapelessSearch()
@@ -345,7 +345,7 @@ python tests/websearch/test_debug_google_apis.py
 ## 相关资源
 
 - [Scrapeless API 文档](https://docs.scrapeless.com/)
-- 通用 Google 解析器实现：`toolregistry_hub.websearch.google_parser`
+- 通用 Google 解析器实现：`polyseek.google_parser`
 - [Scrapeless 控制台](https://app.scrapeless.com/)
 
 ## API 文档

@@ -20,8 +20,16 @@ author: Oaklight
 - **独立 admin 命令**：`toolregistry-hub admin` 在独立进程中提供核心 admin 面板并挂载 Kanban 扩展（`/ext/board`，资源位于 `assets/ext/board/`）。参数：`--host`、`--port`、`--token`/`--token-file`、`--config`、`--db`、`--no-banner`。非 loopback 监听且无 token 时拒绝启动。MCP 守护进程与面板共享同一个 SQLite 文件。
 - **评审加固**：`PATCH /ext/board/entries/<ref>` 与其他字段一起校验 `status`，被拒绝的请求不写入任何字段；`POST` 与 `PATCH` 一样拒绝未知字段；存储层失败返回 503。两个进程同时冷启动时，WAL 切换会重试而不是让其中一次调用失败。`force` 删除的项目 key 会保留序号，重建后继续累加；归档项目拒绝新的写入。
 
+### 变更
+
+- **升级到 toolregistry-server 0.13 与 toolregistry 0.24**：依赖下限改为 `toolregistry-server>=0.13.0` 与 `toolregistry>=0.24.0`（含 `server_core`、`server_openapi` 与 `server_mcp` extras）。启动器使用服务器的 gateway 与 CLI；已弃用的核心导入路径（`toolregistry.netpolicy`、`toolregistry.parameter_models`）替换为规范模块。
+- **网关管理面板取代 `--admin-port`**：移除了 Hub 专属的 `--admin-port` 参数和 `HubApp` 的管理面板启动逻辑。管理面板现在是网关前端：在 `openapi`、HTTP `mcp` 传输或 `gateway` 上传入 `--admin --admin-token-file PATH`（或 `--admin-token TOKEN`），面板在同一端口的 `/admin` 提供。带 Kanban 标签页的独立 `toolregistry-hub admin` 命令保持不变。依赖 `--admin-port` 的命令属于破坏性变更。
+- **Docker 镜像基于 `oaklight/toolregistry-server:0.13.0`**：镜像改为基于服务器基镜像构建，默认命令为 `toolregistry-hub gateway --host=0.0.0.0 --port=8000`。Compose 只运行一个 `gateway` 服务，不再使用 Caddy 加三个后端的服务栈；`docker/Caddyfile` 已删除。网关在同一端口提供 `/openapi`、`/mcp`、`/sse` 与可选的 `/admin`。破坏性变更：旧 Compose 服务名与独立管理端口不再存在。
+- **`bashtool` 与 `polyseek` 改为可选 extras**：新增 `bashtool`（`bashtool>=0.4.0`）与 `polyseek`（`polyseek>=0.16.1`）extras，取代 git submodule 嵌入。Hub 直接导入已发布的上层包，在边界处附加 `@tool_metadata` 声明，并把两个 extra 都加入 `server_core`（因此 `server`、`server_openapi` 与 `server_mcp` 都会包含它们）。裸 `import toolregistry_hub` 不再需要这两个包；`BashTool` 与搜索导出改为惰性加载，缺少对应 extra 时抛出明确的 `ImportError`。
+
 ### 移除
 
+- **内嵌的 `bashtool` / `polyseek` 源码与 shim**：移除 `.gitmodules`、`src/toolregistry_hub/bashtool/_core`、`src/toolregistry_hub/polyseek/_core`、`toolregistry_hub.bashtool` 与 `toolregistry_hub.polyseek` 挂载包、MANIFEST/package-data/CI 中的 submodule 处理，以及重复的 `tests/polyseek` 测试套件。请直接使用 `bashtool` 与 `polyseek`；Hub 保留 `toolregistry_hub.bash_tool` 与 `toolregistry_hub.polyseek_tool` 用于工具注册。
 - **`todolist-update`** 与 `TodoList` 工具类：由 `board` 命名空间取代。旧工具不保存任何状态，每次调用都会覆盖整张列表。依赖 `todolist-update` 的提示词与客户端属于破坏性变更；状态词汇仍作为输入别名保留（`planned` → `todo`、`pending` → `in_progress`、`completed` → `done`、`canceled` → `cancelled`）。
 
 ## [0.13.0] - 2026-11-10

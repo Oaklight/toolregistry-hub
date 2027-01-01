@@ -36,6 +36,19 @@ pip install toolregistry-hub[server_mcp]
 
 `server_openapi` 会安装 `toolregistry-server[gateway]`（其中包含 FastAPI 与
 uvicorn），因为 Hub 的 `openapi` 命令通过 gateway 的 ASGI 后端提供服务。
+`server`、`server_openapi` 与 `server_mcp` 都包含下文的可选工具包。
+
+### 可选工具 extra
+
+两个工具来自独立发布的包，以可选 extra 提供：
+
+```bash
+pip install toolregistry-hub[bashtool]   # BashTool（bashtool>=0.4.0）
+pip install toolregistry-hub[polyseek]   # WebSearch 与各搜索引擎（polyseek>=0.16.1）
+```
+
+裸 `toolregistry-hub` 安装无需这些 extra 即可导入；访问 `BashTool` 或搜索类时
+会抛出指明所需 extra 的 `ImportError`。
 
 ## Docker
 

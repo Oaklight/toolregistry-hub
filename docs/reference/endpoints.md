@@ -8,7 +8,10 @@ author: Oaklight
 
 # API 端点
 
-在 OpenAPI 模式下运行时，服务器暴露以下端点。启动后可在 `/docs` 访问交互式文档。
+在 OpenAPI 模式下运行时，网关把 OpenAPI 前端挂载在 `/openapi` 下，因此下表
+路径都相对于 `/openapi`（例如
+`POST http://localhost:8000/openapi/tools/calculator/evaluate`）。启动后可在
+`/openapi/docs` 访问交互式文档。
 
 ## 计算器
 

@@ -33,9 +33,12 @@ toolregistry-hub openapi --host 0.0.0.0 --port 8000
 
 启动后：
 
-- API 根路径：`http://localhost:8000`
-- 交互式文档：`http://localhost:8000/docs`
-- OpenAPI 规范：`http://localhost:8000/openapi.json`
+- 网关根路径：`http://localhost:8000`
+- 交互式文档：`http://localhost:8000/openapi/docs`
+- OpenAPI 规范：`http://localhost:8000/openapi/openapi.json`
+- 工具端点：`http://localhost:8000/openapi/tools/...`
+- 管理面板（可选）：`http://localhost:8000/admin`，使用
+  `--admin --admin-token-file PATH` 启用
 
 ### MCP
 
@@ -55,7 +58,7 @@ toolregistry-hub mcp --transport stdio
 ### curl
 
 ```bash
-curl -X POST "http://localhost:8000/tools/calculator/evaluate" \
+curl -X POST "http://localhost:8000/openapi/tools/calculator/evaluate" \
   -H "Content-Type: application/json" \
   -d '{"expression": "2 + 2 * 3"}'
 ```
@@ -66,7 +69,7 @@ curl -X POST "http://localhost:8000/tools/calculator/evaluate" \
 import requests
 
 response = requests.post(
-    "http://localhost:8000/tools/calculator/evaluate",
+    "http://localhost:8000/openapi/tools/calculator/evaluate",
     json={"expression": "2 + 2 * 3"},
 )
 print(response.json())  # {"result": "8"}

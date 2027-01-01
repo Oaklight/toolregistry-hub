@@ -72,7 +72,7 @@ Bright Data 提供非常慷慨的免费额度：
 ### Python API
 
 ````python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # 初始化搜索客户端
 search = BrightDataSearch()
@@ -90,7 +90,7 @@ for result in results:
 ### 使用多个 API 密钥
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # 使用多个 API 密钥进行负载均衡
 api_keys = "token1,token2,token3"
@@ -186,7 +186,7 @@ curl -X POST "http://localhost:8000/tools/brightdata/search" \
 ### 批量搜索
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 search = BrightDataSearch()
 
@@ -203,7 +203,7 @@ print(f"总共获取了 {len(all_results)} 个结果")
 ### 深度搜索(多页)
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 search = BrightDataSearch()
 
@@ -224,7 +224,7 @@ for page in range(3):  # 获取前3页
 ### 自定义配置
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # 使用自定义配置
 search = BrightDataSearch(
@@ -313,7 +313,7 @@ Bright Data API request timed out after 10s
 ### 错误处理示例
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 try:
     search = BrightDataSearch()
@@ -404,7 +404,7 @@ BRIGHTDATA_CONFIG = GoogleAPIConfig(
 - [Bright Data 官方文档](https://docs.brightdata.com/)
 - [Bright Data API 参考](https://docs.brightdata.com/api-reference)
 - [Bright Data 控制台](https://brightdata.com/cp)
-- 通用 Google 解析器实现：`toolregistry_hub.websearch.google_parser`
+- 通用 Google 解析器实现：`polyseek.google_parser`
 
 ## 许可证
 

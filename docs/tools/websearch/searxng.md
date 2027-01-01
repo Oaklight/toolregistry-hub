@@ -64,7 +64,7 @@ SearXNG 为免费使用提供独特优势：
 ### 基本使用
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # 创建SearXNG搜索实例
 searxng_search = SearXNGSearch()
@@ -83,7 +83,7 @@ for result in results:
 ### 使用自定义 SearXNG 实例
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # 创建使用自定义SearXNG实例的搜索实例
 searxng_search = SearXNGSearch(base_url="https://your-searxng-instance.com")
@@ -102,7 +102,7 @@ for result in results:
 ### 使用 API 密钥认证
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # 显式传入 API 密钥
 searxng_search = SearXNGSearch(
@@ -121,7 +121,7 @@ results = searxng_search.search("Python programming", max_results=5)
 ### 设置超时
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # 创建SearXNG搜索实例
 searxng_search = SearXNGSearch()
@@ -140,8 +140,8 @@ for result in results:
 ### 获取网页内容
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import SearXNGSearch
+from polyseek.base import BaseSearch
 
 # 创建SearXNG搜索实例
 searxng_search = SearXNGSearch()

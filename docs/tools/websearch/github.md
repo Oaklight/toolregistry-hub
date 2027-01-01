@@ -70,7 +70,7 @@ GitHub 搜索 API 无需任何认证即可使用：
 ### 基本用法
 
 ```python
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 
@@ -87,7 +87,7 @@ for result in results:
 ### 按 Stars 排序
 
 ```python
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 
@@ -106,7 +106,7 @@ results = search.search(
 import os
 os.environ["GITHUB_TOKENS"] = "ghp_token1,ghp_token2"
 
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 # 自动使用 PAT 并进行密钥轮转
@@ -116,7 +116,7 @@ results = search.search("topic:machine-learning stars:>5000")
 ### 通过统一搜索
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 results = ws.search("machine learning language:python", engine="github", count=5)

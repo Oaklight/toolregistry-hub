@@ -2,6 +2,11 @@
 
 Bash 工具提供带有内置安全验证的 Shell 命令执行功能，专为需要以编程方式运行 Shell 命令的 AI Agent 工作流设计。
 
+!!! note "可选 extra"
+    `BashTool` 来自可选包 `bashtool`（`bashtool>=0.4.0`），请通过
+    `pip install toolregistry-hub[bashtool]` 安装（`toolregistry-hub[server]`
+    已包含）。裸安装无需它即可导入，访问 `BashTool` 时会抛出 `ImportError`。
+
 ## 类概述
 
 - `BashTool` - 通过 `subprocess.run` 执行 Shell 命令，内置拒绝列表在执行前阻止已知的危险模式。
@@ -45,7 +50,7 @@ result = BashTool.execute("ls /nonexistent")
 if result["exit_code"] != 0:
     print(f"Error: {result['stderr']}")
 
-# 超时（抛出 CommandTimeoutError，可从 toolregistry_hub.bashtool 导入）
+# 超时（抛出 CommandTimeoutError，可从 bashtool 导入）
 try:
     BashTool.execute("sleep 60", timeout=5)
 except CommandTimeoutError as exc:

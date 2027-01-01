@@ -74,7 +74,7 @@ Arctic Shift 完全免费：
 ### 基本用法
 
 ```python
-from toolregistry_hub.websearch import RedditSearch
+from polyseek import RedditSearch
 
 search = RedditSearch()
 
@@ -91,7 +91,7 @@ for result in results:
 ### 使用关键字参数
 
 ```python
-from toolregistry_hub.websearch import RedditSearch
+from polyseek import RedditSearch
 
 search = RedditSearch()
 
@@ -108,7 +108,7 @@ results = search.search("r/python async", after="30d", before="1d")
 ### 通过统一搜索
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 results = ws.search("r/python web scraping", engine="reddit", count=5)

@@ -1,5 +1,11 @@
 # 网络搜索工具
 
+!!! note "可选 extra"
+    网页搜索工具来自可选包 `polyseek`（`polyseek>=0.16.1`）。请通过
+    `pip install toolregistry-hub[polyseek]` 安装（`toolregistry-hub[server]`
+    已包含）。
+
+
 网络搜索工具提供了通过各种搜索引擎进行网络搜索的功能。该模块支持多种搜索引擎，包括 Brave、Serper、SearXNG、Tavily 和 Google（通过 BrightData/Scrapeless）。
 
 !!! note "Bing 搜索已移除"
@@ -54,7 +60,7 @@
 ### 统一入口（推荐）
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # 自动选择最佳可用引擎
 ws = WebSearch()
@@ -75,7 +81,7 @@ engines = ws.list_engines()
 ### 直接使用引擎
 
 ```python
-from toolregistry_hub.websearch import BraveSearch, SearXNGSearch, TavilySearch, BrightDataSearch, ScrapelessSearch, SerperSearch
+from polyseek import BraveSearch, SearXNGSearch, TavilySearch, BrightDataSearch, ScrapelessSearch, SerperSearch
 
 # 使用 Brave 搜索（推荐）
 brave_search = BraveSearch()

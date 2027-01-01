@@ -54,7 +54,7 @@ Tavily Search 提供适中的免费额度：
 ### 基本使用
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建 Tavily 搜索实例
 tavily_search = TavilySearch()
@@ -74,7 +74,7 @@ for result in results:
 ### 使用多个 API 密钥
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建使用多个 API 密钥进行负载均衡的搜索实例
 api_keys = "tvly-key1,tvly-key2,tvly-key3"
@@ -94,7 +94,7 @@ for result in results:
 ### 自定义速率限制
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建自定义速率限制的搜索实例
 tavily_search = TavilySearch(rate_limit_delay=1.0)
@@ -113,7 +113,7 @@ for result in results:
 ### 带 AI 答案的高级搜索
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建 Tavily 搜索实例
 tavily_search = TavilySearch()
@@ -139,7 +139,7 @@ for result in results:
 ### 域名过滤
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建 Tavily 搜索实例
 tavily_search = TavilySearch()
@@ -163,7 +163,7 @@ for result in results:
 ### 新闻和研究搜索
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # 创建 Tavily 搜索实例
 tavily_search = TavilySearch()
@@ -203,8 +203,8 @@ for result in research_results:
 ### 获取网页内容
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import TavilySearch
+from polyseek.base import BaseSearch
 
 # 创建 Tavily 搜索实例
 tavily_search = TavilySearch()

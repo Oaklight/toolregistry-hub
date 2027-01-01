@@ -12,6 +12,19 @@ author: Oaklight
 
 面板总是挂载 **Kanban** 标签页，数据来自 `board-*` MCP 工具写入的同一个 SQLite 文件。
 
+## 网关管理面板
+
+通过网关提供工具时，可用运维令牌在同一端口启用内置管理面板：
+
+```bash
+toolregistry-hub openapi --host 0.0.0.0 --port 8000 \
+  --admin --admin-token-file ~/.config/toolregistry-hub/admin-token
+```
+
+面板位于 `/admin`，需要独立于 `API_BEARER_TOKEN` 的运维令牌。下文的独立
+`toolregistry-hub admin` 命令在自己的进程中运行，并挂载与 MCP 工具共享看板
+数据库的 Kanban 扩展。容器部署参见 [Docker 部署](docker.md)。
+
 ## 命令
 
 ```bash

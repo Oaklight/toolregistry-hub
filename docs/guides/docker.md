@@ -1,24 +1,27 @@
+---
+title: Docker 部署
+summary: 使用 Docker 和 Docker Compose 部署 ToolRegistry Hub 服务器
+description: 使用基于 toolregistry-server 的容器运行 Hub，单个网关同时提供 OpenAPI、MCP、SSE 以及可选的管理面板。
+keywords: docker, compose, gateway, deployment, container
+author: Oaklight
+---
+
 # Docker 部署
 
-本文档提供了使用 Docker 部署 ToolRegistry Hub 服务器的相关信息。
-
-## 概述
-
-ToolRegistry Hub 提供了 Docker 支持，便于部署和容器化。这种方法具有以下优势：
-
-- 在不同平台上提供一致的环境
-- 简化依赖管理
-- 便于扩展和部署
-- 与主机系统隔离
+预构建的 Docker 镜像基于
+[`oaklight/toolregistry-server`](https://hub.docker.com/r/oaklight/toolregistry-server)
+构建，并安装带 `server` extra 的 Hub（包含 `bashtool` 与 `polyseek` 工具包）。
+单个网关进程在端口 8000 上同时提供 OpenAPI、MCP streamable HTTP、MCP SSE
+以及可选的管理面板。
 
 ## Docker 文件
 
 项目在 `docker/` 目录中包含几个与 Docker 相关的文件：
 
-- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — 容器定义
-- [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — Docker Compose 配置（含 Caddy 网关）
+- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — 基于 `oaklight/toolregistry-server:0.13.0` 的容器定义
+- [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — 单网关服务的 Docker Compose 配置
+- [`compose.dev.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.dev.yaml) — 本地构建配置
 - [`.env.sample`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/.env.sample) — 环境变量示例文件
-- [`Caddyfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Caddyfile) — Caddy 反向代理配置
 - [`Makefile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Makefile) — 构建自动化和部署目标
 
 ## 快速开始
@@ -27,16 +30,27 @@ ToolRegistry Hub 提供了 Docker 支持，便于部署和容器化。这种方�
 
 1. 基于示例创建 `.env` 文件
 2. （可选）创建 `tools.jsonc` 文件以自定义加载的工具（参见下方[工具配置](#工具配置)）
-3. 使用 Docker Compose 启动服务器：`docker-compose up -d`
+3. 使用 Docker Compose 启动服务器：`docker compose up -d`
 
 服务器将在 `http://localhost:8000`（或 `GATEWAY_PORT` 指定的端口）可用。
+
+入口：
+
+| 路径 | 前端 |
+|------|------|
+| `/openapi/docs` | OpenAPI 文档 |
+| `/openapi/openapi.json` | OpenAPI 文档 JSON |
+| `/openapi/tools/...` | 工具 REST 端点 |
+| `/mcp` | MCP streamable HTTP |
+| `/sse` | MCP SSE |
+| `/admin` | 管理面板（需 `--admin --admin-token-file` 启用） |
 
 ## 环境变量
 
 主要环境变量：
 
 - `API_BEARER_TOKEN`：API 访问认证令牌
-- `GATEWAY_PORT`：Caddy 网关外部端口（默认：8000）
+- `GATEWAY_PORT`：网关外部端口（默认：8000）
 - `IMAGE_TAG`：Docker 镜像标签（默认：`latest`）
 - `SEARXNG_URL`：SearXNG 搜索引擎 URL
 - `BRAVE_API_KEY`：Brave 搜索 API 密钥，支持逗号分隔多个密钥（轮询使用）
@@ -48,50 +62,56 @@ ToolRegistry Hub 提供了 Docker 支持，便于部署和容器化。这种方�
 
 ## 架构
 
-### Caddy 网关
+### 单网关
 
-Docker Compose 服务栈使用 Caddy 反向代理作为统一入口。三个服务后端统一到单一外部端口：
+Compose 服务栈只运行一个 `gateway` 服务。网关在一个端口上提供所有前端：
 
 | 路径 | 后端 | 说明 |
 |------|------|------|
+| `/openapi/docs` | OpenAPI | 交互式 API 文档 |
+| `/openapi/openapi.json` | OpenAPI | OpenAPI 文档 |
 | `/mcp` | MCP streamable-http | 主要 MCP 端点 |
 | `/sse` | MCP SSE | Server-Sent Events 传输 |
-| `/docs` | OpenAPI | 交互式 API 文档 |
-| `/openapi` | → `/docs` | 便捷重定向 |
-| `/*` | OpenAPI | 默认后端 |
+| `/admin` | 管理面板 | 可选运维面板 |
 
-所有后端配置了 `flush_interval -1`，防止 SSE/流式传输缓冲。
-
-后端服务使用 `expose` 而非 `ports`——不直接暴露到宿主机，仅通过 Caddy 网关访问。
+Compose 服务默认传入 `--profile=remote`。如需提供 `file_ops`、`bash` 等本地
+工具，请移除该标志或使用自定义命令设置 profile。
 
 ### 管理面板访问
 
-每个服务在端口 8001 上运行管理面板（`--admin-port=8001`）。Caddy 网关在受密码保护的子路径下暴露它们：
+管理面板是网关的一个前端，默认关闭。在服务命令中加入运维令牌即可启用：
 
-| 路径 | 后端 |
-|------|------|
-| `/admin/openapi/` | OpenAPI 服务器管理面板 |
-| `/admin/mcp-http/` | MCP Streamable HTTP 管理面板 |
-| `/admin/mcp-sse/` | MCP SSE 管理面板 |
-
-要设置 Basic Auth，先生成 bcrypt 密码哈希：
-
-```bash
-docker run --rm caddy:2-alpine caddy hash-password --plaintext YOUR_PASSWORD
+```yaml
+command:
+  [
+    "toolregistry-hub",
+    "gateway",
+    "--host=0.0.0.0",
+    "--port=8000",
+    "--admin",
+    "--admin-token-file=/config/admin-token",
+  ]
+volumes:
+  - ./admin-token:/config/admin-token:ro
 ```
 
-然后在 Caddyfile 的 `basic_auth` 块中配置。
+启用后，管理面板位于同一端口的 `/admin`。运维令牌与 `API_BEARER_TOKEN`
+相互独立；请只读挂载令牌文件并使用 `--admin-token-file`，避免令牌出现在进程
+列表中。
+
+如需带 Kanban 标签页的独立管理面板进程，请使用 `toolregistry-hub admin`；
+参见 [Admin 面板指南](admin_panel.md)。
 
 Docker 镜像同时支持 `linux/amd64` 和 `linux/arm64` 架构。多架构镜像在每次发布时自动构建并发布到 DockerHub。
 
 ## 服务器模式
 
-使用 Caddy 网关时，所有模式通过单一端口同时可用。单独使用时：
+网关默认在同一端口同时提供所有模式。如需只运行单一模式，可覆盖启动命令：
 
-### OpenAPI 模式（默认）
+### OpenAPI 模式
 
 ```bash
-docker run -p 8000:8000 oaklight/toolregistry-hub-server:latest
+docker run -p 8000:8000 oaklight/toolregistry-hub-server:latest toolregistry-hub openapi --host=0.0.0.0 --port=8000
 ```
 
 ### MCP 模式与可流式 HTTP 传输
@@ -153,7 +173,20 @@ docker run -p 8000:8000 oaklight/toolregistry-hub-server:latest toolregistry-hub
 完整配置详情请参阅[服务器模式 - 工具配置](server.md#工具配置)文档。
 
 !!! tip "无配置文件"
-    如果没有 `tools.jsonc` 文件，服务器将使用默认设置加载所有可用工具。如果文件不存在，卷挂载将被忽略。
+    如果没有 `tools.jsonc` 文件，服务器将使用包内默认工具预设。如果文件不存在，卷挂载将被忽略。
+
+## 从源码构建
+
+Dockerfile 会从 `dist/` 复制本地 wheel，请先创建该目录：
+
+```bash
+mkdir -p dist
+python -m build --wheel
+docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
+```
+
+可用 `--build-arg SERVER_VERSION=0.13.0` 选择基镜像版本，用 `PACKAGE_VERSION`
+从 PyPI 安装指定版本，或用 `LOCAL_WHEEL` 安装 `dist/` 中的 wheel。
 
 ## 开发部署
 
@@ -171,20 +204,11 @@ make deploy-dev SSH_TARGET=your-server
 4. 重启远程 Docker Compose 服务栈
 5. 运行健康检查
 
-## 生产部署建议
-
-对于生产环境，请考虑以下几点：
-
-1. **启用 HTTPS**：配置 Caddy 的域名以自动获取 TLS 证书
-2. **设置监控**：实施健康检查和监控
-3. **配置日志**：设置集中式日志记录
-4. **使用 Docker Swarm 或 Kubernetes**：用于高可用性和扩展
-
 ## 故障排除
 
-常见问题及解决方案：
-
-1. **容器无法启动** - 使用 `docker logs toolregistry-hub-server` 检查日志
-2. **无法连接到服务器** - 确保端口正确映射
-3. **认证问题** - 验证 `API_BEARER_TOKEN` 是否正确设置
-4. **搜索功能不工作** - 确认搜索服务的 API 密钥是否有效
+| 问题 | 解决方案 |
+|------|----------|
+| 容器无法启动 | 使用 `docker logs <container>` 检查日志 |
+| 无法连接到服务器 | 确保端口正确映射 |
+| 认证问题 | 验证 `API_BEARER_TOKEN` 是否正确设置 |
+| 搜索功能不工作 | 确认搜索服务的 API 密钥是否有效 |

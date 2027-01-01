@@ -55,7 +55,7 @@ Brave 搜索提供了使用 Brave Search API 进行网络搜索的功能。Brave
 ### 基本使用
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # 创建 Brave 搜索实例
 brave_search = BraveSearch()
@@ -75,7 +75,7 @@ for result in results:
 ### 使用多个 API 密钥
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # 创建使用多个 API 密钥进行负载均衡的搜索实例
 api_keys = "key1,key2,key3"
@@ -95,7 +95,7 @@ for result in results:
 ### 自定义速率限制
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # 创建自定义速率限制的搜索实例
 brave_search = BraveSearch(rate_limit_delay=2.0)
@@ -114,7 +114,7 @@ for result in results:
 ### 高级搜索参数
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # 创建 Brave 搜索实例
 brave_search = BraveSearch()
@@ -141,8 +141,8 @@ for result in results:
 ### 获取网页内容
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import BraveSearch
+from polyseek.base import BaseSearch
 
 # 创建 Brave 搜索实例
 brave_search = BraveSearch()

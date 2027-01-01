@@ -27,7 +27,7 @@ author: Oaklight
 ## 快速开始
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 
