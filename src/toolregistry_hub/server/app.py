@@ -4,14 +4,16 @@ Overrides :meth:`prepare_registry` to build the Hub registry from the preset
 through the server's runtime source manager.  Everything else — serving the
 gateway, the config watcher, runtime source changes — is the server's.
 
-The Hub-only policy flags (``--admin-port``, ``--tool-discovery`` and
-``--think-augment``) are parsed by the launcher and carried on the app, so
-the server command line never sees them.
+The Hub-only policy flags (``--tool-discovery`` and ``--think-augment``)
+are parsed by the launcher and carried on the app, so the server command
+line never sees them.  The admin panel is the gateway's own frontend:
+pass ``--admin --admin-token-file PATH`` to ``openapi``, ``mcp`` (HTTP) or
+``gateway``; the launcher forwards those flags unchanged.
 
 Example::
 
     from toolregistry_hub.server.app import HubApp
-    app = HubApp(admin_port=8081)
+    app = HubApp()
     app.serve_gateway(host="0.0.0.0", port=8000)
 """
 
@@ -23,11 +25,8 @@ from toolregistry_server import ServerIdentity
 from toolregistry_server.app import App
 
 from .. import __version__
-from .._vendor.structlog import get_logger
 from .banner import BANNER_ART
 from .registry import build_hub_registry
-
-logger = get_logger()
 
 if TYPE_CHECKING:
     from toolregistry import ToolRegistry
@@ -40,17 +39,6 @@ HUB_IDENTITY = ServerIdentity(
 )
 
 
-def _enable_admin(registry: ToolRegistry, **kwargs) -> None:
-    """Enable the admin panel when a port was requested."""
-    admin_port = kwargs.get("admin_port")
-    if admin_port is None:
-        return
-    registry.enable_logging()
-    admin_host = kwargs.get("host", "127.0.0.1")
-    info = registry.enable_admin(host=admin_host, port=admin_port)
-    logger.info(f"Admin panel enabled at {info.url}")
-
-
 class HubApp(App):
     """Hub-specific server application.
 
@@ -58,7 +46,6 @@ class HubApp(App):
         identity: Server identity to use instead of the Hub default.
         enable_discovery: Register the tool-discovery helpers.
         enable_think: Inject ``toolcall_reason`` into tool schemas.
-        admin_port: Port for the core admin panel, or ``None`` to disable it.
     """
 
     def __init__(
@@ -67,12 +54,10 @@ class HubApp(App):
         *,
         enable_discovery: bool = True,
         enable_think: bool = True,
-        admin_port: int | None = None,
     ) -> None:
         super().__init__(identity=identity or HUB_IDENTITY)
         self.enable_discovery = enable_discovery
         self.enable_think = enable_think
-        self.admin_port = admin_port
 
     def prepare_registry(self, **kwargs) -> ToolRegistry:
         """Build the Hub registry through the server's source manager.
@@ -88,6 +73,10 @@ class HubApp(App):
         Using ``App.serve``/``App.create_gateway`` therefore needs no Hub
         watcher or diff code.
 
+        Gateway admin flags (``admin_enabled``, ``admin_token``,
+        ``admin_token_file``, ...) arrive in ``kwargs`` and are consumed by
+        :class:`toolregistry_server.gateway.GatewayAdapter`, not here.
+
         Keyword Args:
             config_path: Path to the tool config, as the server dispatch
                 names it.
@@ -97,8 +86,6 @@ class HubApp(App):
             enable_think: Enable think-augmented function calling.  Defaults
                 to the app's constructor value.
             profile: Deployment profile for tag-based filtering.
-            admin_port: Port for the core admin panel, or ``None`` to
-                disable.  Defaults to the app's constructor value.
             config_reload: Watch the config file and apply edits to the live
                 registry.  Read by the server, not here.
             write_config: Persist runtime source changes back to the config
@@ -113,9 +100,6 @@ class HubApp(App):
             write_config=kwargs.get("write_config", True),
         )
         self.source_manager = manager
-        admin_kwargs = dict(kwargs)
-        admin_kwargs.setdefault("admin_port", self.admin_port)
-        _enable_admin(registry, **admin_kwargs)
         return registry
 
 

@@ -8,6 +8,8 @@ extracted as text there.
 """
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 try:  # Python 3.11+; the package still supports 3.10.
@@ -99,3 +101,76 @@ def test_board_entry_module_exists() -> None:
     entry = ROOT / "src" / "toolregistry_hub" / "board" / "assets" / "main.js"
     assert entry.is_file()
     assert "export async function register" in entry.read_text(encoding="utf-8")
+
+
+def test_optional_tool_extras_are_defined() -> None:
+    """bashtool and polyseek are optional extras, not embedded sources."""
+    assert any(
+        requirement.startswith("bashtool>=0.4.0")
+        for requirement in _extra_requirements("bashtool")
+    )
+    assert any(
+        requirement.startswith("polyseek>=0.16.1")
+        for requirement in _extra_requirements("polyseek")
+    )
+
+
+def test_server_extras_include_the_optional_tool_packages() -> None:
+    """The default server install still has every tool in the preset."""
+    requirements = _extra_requirements("server_core")
+    assert "toolregistry-hub[bashtool]" in requirements, requirements
+    assert "toolregistry-hub[polyseek]" in requirements, requirements
+    server = _extra_requirements("server")
+    assert "toolregistry-hub[server_openapi]" in server
+    assert "toolregistry-hub[server_mcp]" in server
+
+
+def test_no_git_submodule_metadata_covers_the_wheel() -> None:
+    """The package builds from a plain checkout, with no submodule entries."""
+    assert not (ROOT / ".gitmodules").exists()
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "bashtool/_core" not in pyproject
+    assert "polyseek/_core" not in pyproject
+    manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
+    assert "bashtool/_core" not in manifest
+    assert "polyseek/_core" not in manifest
+    assert "recursive-include" not in manifest
+
+
+def test_bare_install_imports_without_optional_tool_extras() -> None:
+    """``import toolregistry_hub`` must not need bashtool or polyseek."""
+    script = """
+import importlib.abc
+import sys
+
+class BlockOptional(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path, target=None):
+        if fullname.split(".")[0] in {"bashtool", "polyseek"}:
+            raise ModuleNotFoundError(f"blocked optional package {fullname}")
+        return None
+
+sys.meta_path.insert(0, BlockOptional())
+import toolregistry_hub
+
+assert toolregistry_hub.Calculator.evaluate("1 + 1") == 2
+try:
+    toolregistry_hub.BashTool
+except ImportError as exc:
+    assert "bashtool" in str(exc), str(exc)
+else:
+    raise AssertionError("BashTool should require the bashtool extra")
+try:
+    toolregistry_hub.BraveSearch
+except ImportError as exc:
+    assert "polyseek" in str(exc), str(exc)
+else:
+    raise AssertionError("BraveSearch should require the polyseek extra")
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

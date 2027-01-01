@@ -102,9 +102,6 @@ _CONFIG_COMMANDS = ("openapi", "mcp", "gateway", "local-hub", "hub-shim")
 class HubOptions:
     """Hub-only flags, removed from the argv forwarded to the server."""
 
-    admin_port: int | None = None
-    """Port for the core admin panel, or ``None`` to disable it."""
-
     enable_discovery: bool = True
     """Whether to register the tool-discovery helpers."""
 
@@ -115,35 +112,13 @@ class HubOptions:
     """Whether the user asked to suppress the Hub banner."""
 
 
-def _fail(message: str) -> NoReturn:
-    """Print *message* to stderr and exit like argparse does."""
-    print(f"toolregistry-hub: error: {message}", file=sys.stderr)
-    sys.exit(2)
-
-
-def _parse_port(value: str) -> int:
-    """Parse the ``--admin-port`` value."""
-    try:
-        return int(value)
-    except ValueError:
-        _fail(f"argument --admin-port: invalid int value: {value!r}")
-
-
 def _strip_hub_flags(argv: Sequence[str], options: HubOptions) -> list[str]:
     """Remove the Hub-only flags from *argv* and record their values."""
     kept: list[str] = []
     index = 0
     while index < len(argv):
         token = argv[index]
-        if token == "--admin-port":
-            if index + 1 >= len(argv) or argv[index + 1].startswith("-"):
-                _fail("argument --admin-port: expected one argument")
-            options.admin_port = _parse_port(argv[index + 1])
-            index += 2
-        elif token.startswith("--admin-port="):
-            options.admin_port = _parse_port(token.split("=", 1)[1])
-            index += 1
-        elif token == "--tool-discovery":
+        if token == "--tool-discovery":
             options.enable_discovery = True
             index += 1
         elif token == "--no-tool-discovery":
@@ -349,7 +324,6 @@ commands:
   admin       Serve the admin panel and the kanban tab in its own process
 
 hub options (accepted before or after the command):
-  --admin-port PORT            Enable the core admin panel on PORT
   --tool-discovery             Enable tool discovery (default)
   --no-tool-discovery          Disable tool discovery
   --think-augment              Enable think-augmented calling (default)
@@ -477,7 +451,6 @@ def main(args: list[str] | None = None) -> NoReturn | int | None:
     app = HubApp(
         enable_discovery=options.enable_discovery,
         enable_think=options.enable_think,
-        admin_port=options.admin_port,
     )
     return CLI(app=app).main(translated)
 

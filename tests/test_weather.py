@@ -325,7 +325,7 @@ class TestRegistration:
         """Weather should have NETWORK + READ_ONLY tags."""
         pytest.importorskip("toolregistry")
         from toolregistry import ToolRegistry
-        from toolregistry.tool import ToolTag
+        from toolregistry.tools.tool import ToolTag
 
         from toolregistry_hub.weather import Weather
 

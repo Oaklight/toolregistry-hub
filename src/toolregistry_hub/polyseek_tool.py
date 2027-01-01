@@ -1,15 +1,18 @@
 """WebSearch tool declarations, attached in Hub.
 
-The implementation lives in the ``polyseek`` git submodule (no Hub
-dependencies). This module attaches the ``@tool_metadata`` declarations the
-Hub registry requires, mirroring how ``bash_tool`` attaches them to
-``BashTool``.
+The implementation lives in the released ``polyseek`` package.  Install the
+optional extra::
+
+    pip install toolregistry-hub[polyseek]
+
+This module attaches the ``@tool_metadata`` declarations the Hub registry
+requires, mirroring how ``bash_tool`` attaches them to ``BashTool``.
 """
 
+from polyseek import WebSearch
 from toolregistry import ToolTag
 
 from ._metadata import tool_metadata
-from .polyseek import WebSearch
 
 tool_metadata(
     defer=True,

@@ -11,7 +11,7 @@ from unittest.mock import patch
 # Add the src directory to the path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from toolregistry.tool import ToolMetadata, ToolTag
+from toolregistry.tools.tool import ToolMetadata, ToolTag
 
 from toolregistry_hub.server import registry as registry_module
 from toolregistry_hub.server.registry import build_registry, get_registry
@@ -292,7 +292,7 @@ class TestToolMetadataAndDiscovery(unittest.TestCase):
         registers such tools, so the flag must pin the mode off at build.
         """
         from toolregistry import Tool
-        from toolregistry.tool import ToolMetadata
+        from toolregistry.tools.tool import ToolMetadata
 
         reg = build_registry(enable_discovery=False)
 

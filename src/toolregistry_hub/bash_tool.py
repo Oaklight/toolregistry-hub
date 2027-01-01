@@ -1,7 +1,9 @@
 """Shell command execution tool with built-in safety validation.
 
-This module re-exports from the standalone ``bashtool`` package
-(git submodule at ``bashtool/``).  All implementation lives there.
+This module wraps the released ``bashtool`` package and attaches the Hub
+``@tool_metadata`` declaration.  Install the optional extra::
+
+    pip install toolregistry-hub[bashtool]
 
 Usage::
 
@@ -10,13 +12,13 @@ Usage::
     result = BashTool.execute("ls -la")
 """
 
-from typing import TypedDict
+from typing import Any, TypedDict
 
+from bashtool import BashTool as _CoreBashTool
+from bashtool import validate_command as _validate_command
 from toolregistry import ToolTag
 
 from ._metadata import tool_metadata
-from .bashtool import BashTool
-from .bashtool import validate_command as _validate_command
 
 
 class BashResult(TypedDict, total=False):
@@ -28,17 +30,14 @@ class BashResult(TypedDict, total=False):
     timed_out: bool
 
 
-# ``BashTool`` lives in the bashtool submodule, which Hub does not edit.  The
-# declaration is attached to the function class registration re-uses, so the
-# tool carries it exactly like a decorated Hub method.
-#
-# The method's return type is annotated the same way: the submodule declares
-# a bare ``dict``, and the declared ``output_schema`` above is the contract.
-# Writing the annotation on the shared function keeps the tool typed without
-# wrapping or replacing it; nothing reads the annotation at runtime.
-BashTool.execute.__annotations__["return"] = BashResult
+# ``bashtool.BashTool.execute`` is a hybrid descriptor: the class attribute
+# returns a wrapper on each access, so decorating ``BashTool.execute`` directly
+# would not persist on the class.  Keep the core descriptor and attach the Hub
+# declaration to each wrapper it returns, preserving both class-level
+# ``BashTool.execute("...")`` and instance-level calls used by registration.
+_CORE_EXECUTE = _CoreBashTool.__dict__["execute"]
 
-tool_metadata(
+_DECLARATION = tool_metadata(
     defer=True,
     tags={ToolTag.DESTRUCTIVE, ToolTag.PRIVILEGED},
     read_only_hint=False,
@@ -58,6 +57,49 @@ tool_metadata(
             "additionalProperties": True,
         }
     },
-)(BashTool.execute)
+)
+
+
+class _ExecuteDescriptor:
+    """Class- and instance-level ``execute`` carrying the Hub declaration."""
+
+    def __get__(self, instance: Any, owner: type) -> Any:
+        core_execute = _CORE_EXECUTE.__get__(instance, owner)
+
+        def execute(
+            command: str,
+            timeout: int = 120,
+            cwd: str | None = None,
+        ) -> BashResult:
+            return core_execute(command, timeout=timeout, cwd=cwd)
+
+        execute.__annotations__["return"] = BashResult
+        return _DECLARATION(execute)
+
+
+_CORE_VALIDATE = _CoreBashTool.__dict__["validate_command"]
+
+
+class _ValidateDescriptor:
+    """Keep class-level ``BashTool.validate_command`` without a Hub tool.
+
+    The released bashtool exposes ``validate_command`` as a hybrid class
+    method.  Hub lists ``bash-execute`` only in its preset, so instance
+    inspection must not see another callable tool method.  Class-level calls
+    still reach the core validator.
+    """
+
+    def __get__(self, instance: Any, owner: type) -> Any:
+        if instance is not None:
+            return None
+        return _CORE_VALIDATE.__get__(None, owner)
+
+
+class BashTool(_CoreBashTool):
+    """``bashtool.BashTool`` with the Hub tool metadata declaration."""
+
+    execute = _ExecuteDescriptor()  # type: ignore[assignment]
+    validate_command = _ValidateDescriptor()  # type: ignore[assignment]
+
 
 __all__ = ["BashTool", "_validate_command"]
