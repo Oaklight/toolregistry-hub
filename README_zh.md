@@ -64,6 +64,36 @@ current_time = DateTime.now()
 print(current_time)
 ```
 
+### 可选工具 extra
+
+`BashTool` 与网页搜索工具来自独立发布的包，以可选 extra 提供（两者都包含在
+`toolregistry-hub[server]` 中）：
+
+```bash
+pip install toolregistry-hub[bashtool]   # BashTool（bashtool>=0.4.0）
+pip install toolregistry-hub[polyseek]   # WebSearch 与搜索引擎（polyseek>=0.16.1）
+```
+
+裸 `toolregistry-hub` 安装无需这些 extra 即可导入。
+
+## Docker
+
+预构建镜像发布在 Docker Hub：
+[`oaklight/toolregistry-hub-server`](https://hub.docker.com/r/oaklight/toolregistry-hub-server)，
+基于 `oaklight/toolregistry-server:0.13.0` 构建。单个网关进程在端口 8000 上
+提供 OpenAPI（`/openapi`）、MCP streamable HTTP（`/mcp`）、MCP SSE（`/sse`）
+以及可选的管理面板（`/admin`）：
+
+```bash
+docker run -d --name toolregistry-hub -p 8000:8000 \
+  -e API_BEARER_TOKEN=your_token_here \
+  oaklight/toolregistry-hub-server:latest
+```
+
+Compose、管理面板与配置详情见
+[Docker 部署](https://toolregistry-hub.readthedocs.io/zh-cn/latest/guides/docker/)
+与 [`docker/README_zh.md`](docker/README_zh.md)。
+
 ## 文档结构
 
 本文档按工具类别组织，每个工具类别有自己的页面，详细说明了该类别下的所有工具、方法和用法示例。

@@ -65,6 +65,36 @@ current_time = DateTime.now()
 print(current_time)
 ```
 
+### Optional Tool Extras
+
+`BashTool` and the web search tools come from released packages available as
+optional extras (both are included in `toolregistry-hub[server]`):
+
+```bash
+pip install toolregistry-hub[bashtool]   # BashTool (bashtool>=0.4.0)
+pip install toolregistry-hub[polyseek]   # WebSearch and engines (polyseek>=0.16.1)
+```
+
+The bare `toolregistry-hub` install imports without either extra.
+
+## Docker
+
+Pre-built images are published on Docker Hub as
+[`oaklight/toolregistry-hub-server`](https://hub.docker.com/r/oaklight/toolregistry-hub-server)
+and are built on `oaklight/toolregistry-server:0.13.0`. One gateway process
+serves OpenAPI (`/openapi`), MCP streamable HTTP (`/mcp`), MCP SSE (`/sse`)
+and the opt-in admin panel (`/admin`) on port 8000:
+
+```bash
+docker run -d --name toolregistry-hub -p 8000:8000 \
+  -e API_BEARER_TOKEN=your_token_here \
+  oaklight/toolregistry-hub-server:latest
+```
+
+See [Docker Deployment](https://toolregistry-hub.readthedocs.io/en/latest/guides/docker/)
+and [`docker/README_en.md`](docker/README_en.md) for Compose, admin panel and
+configuration details.
+
 ## Documentation Structure
 
 This documentation is organized by tool categories, with each tool category having its own page that details all tools, methods, and usage examples under that category.
