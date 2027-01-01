@@ -27,7 +27,7 @@ The `WebSearch` class provides a single entry point that dispatches queries to a
 ## Quick Start
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 

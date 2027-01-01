@@ -19,7 +19,7 @@ If you were using `BingSearch`, please migrate to one of the recommended alterna
 ### Before (Deprecated)
 
 ```python
-from toolregistry_hub.websearch import BingSearch
+from polyseek import BingSearch
 
 search = BingSearch()
 results = search.search("query", max_results=5)
@@ -28,7 +28,7 @@ results = search.search("query", max_results=5)
 ### After (Recommended)
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 search = BraveSearch()  # Requires BRAVE_API_KEY env var
 results = search.search("query", max_results=5)

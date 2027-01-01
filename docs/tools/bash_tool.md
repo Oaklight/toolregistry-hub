@@ -2,6 +2,12 @@
 
 The Bash Tool provides shell command execution with built-in safety validation. It is designed for AI agent workflows that need to run shell commands programmatically.
 
+!!! note "Optional extra"
+    `BashTool` comes from the optional `bashtool` package (`bashtool>=0.4.0`).
+    Install it with `pip install toolregistry-hub[bashtool]` (included in
+    `toolregistry-hub[server]`). The bare install imports without it and
+    raises `ImportError` when `BashTool` is accessed.
+
 ## Class Overview
 
 - `BashTool` - Executes shell commands via `subprocess.run` with a built-in deny list that blocks known-dangerous patterns before execution.
@@ -45,7 +51,7 @@ result = BashTool.execute("ls /nonexistent")
 if result["exit_code"] != 0:
     print(f"Error: {result['stderr']}")
 
-# Timeout (raises CommandTimeoutError, importable from toolregistry_hub.bashtool)
+# Timeout (raises CommandTimeoutError, importable from bashtool)
 try:
     BashTool.execute("sleep 60", timeout=5)
 except CommandTimeoutError as exc:

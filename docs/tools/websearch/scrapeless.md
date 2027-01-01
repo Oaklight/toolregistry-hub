@@ -58,7 +58,7 @@ Scrapeless doesn't offer a traditional free tier, but provides competitive prici
 ### Basic Google Search
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # Create Scrapeless search instance
 scrapeless_search = ScrapelessSearch()
@@ -78,7 +78,7 @@ for result in results:
 ### Using Multiple API Keys
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # Create search instance with multiple API keys for load balancing
 api_keys = "key1,key2,key3"
@@ -98,7 +98,7 @@ for result in results:
 ### Search with Language and Country Parameters
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # Create search instance
 scrapeless_search = ScrapelessSearch()
@@ -137,7 +137,7 @@ for result in us_results:
 ### Custom API Configuration
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # Create search instance with custom configuration
 scrapeless_search = ScrapelessSearch(
@@ -166,7 +166,7 @@ for result in results:
 ### Multi-Region Search Comparison
 
 ```python
-from toolregistry_hub.websearch import ScrapelessSearch
+from polyseek import ScrapelessSearch
 
 # Create search instance
 scrapeless_search = ScrapelessSearch()
@@ -346,7 +346,7 @@ python tests/websearch/test_debug_google_apis.py
 ## Related Resources
 
 - [Scrapeless API Documentation](https://docs.scrapeless.com/)
-- Universal Google parser implementation: `toolregistry_hub.websearch.google_parser`
+- Universal Google parser implementation: `polyseek.google_parser`
 - [Scrapeless Console](https://app.scrapeless.com/)
 
 ## API Documentation

@@ -55,7 +55,7 @@ Brave search provides functionality to perform web searches using the Brave Sear
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # Create Brave search instance
 brave_search = BraveSearch()
@@ -75,7 +75,7 @@ for result in results:
 ### Using Multiple API Keys
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # Create search instance with multiple API keys for load balancing
 api_keys = "key1,key2,key3"
@@ -95,7 +95,7 @@ for result in results:
 ### Custom Rate Limiting
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # Create search instance with custom rate limiting
 brave_search = BraveSearch(rate_limit_delay=2.0)
@@ -114,7 +114,7 @@ for result in results:
 ### Advanced Search Parameters
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
+from polyseek import BraveSearch
 
 # Create Brave search instance
 brave_search = BraveSearch()
@@ -141,8 +141,8 @@ for result in results:
 ### Fetching Web Page Content
 
 ```python
-from toolregistry_hub.websearch import BraveSearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import BraveSearch
+from polyseek.base import BaseSearch
 
 # Create Brave search instance
 brave_search = BraveSearch()

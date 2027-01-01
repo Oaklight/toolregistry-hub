@@ -19,6 +19,12 @@ ToolRegistry Hub is first and foremost a **Python library**. Every tool can be i
     | **Latency** | Direct function call | HTTP / stdio round-trip |
     | **Dependencies** | Minimal (mostly stdlib) | FastAPI, uvicorn, or MCP SDK |
 
+`BashTool` is provided by the optional `bashtool` extra and `WebSearch` / the
+search engines by the optional `polyseek` extra; install
+`toolregistry-hub[bashtool]` and `toolregistry-hub[polyseek]` (both are
+included in `toolregistry-hub[server]`). The bare install imports without
+them.
+
 !!! tip "New here?"
     See [Installation](../get-started/installation.md) and [Quick Start](../get-started/quickstart.md) first.
 
@@ -100,7 +106,7 @@ BashTool has a built-in deny list that blocks dangerous commands (`rm -rf /`, `s
 
 ```python
 from toolregistry_hub import Fetch, BraveSearch, TavilySearch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # Fetch and extract content from a URL
 content = Fetch().fetch_content("https://example.com")

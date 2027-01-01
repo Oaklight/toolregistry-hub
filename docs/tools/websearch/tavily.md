@@ -54,7 +54,7 @@ All free tier information may be subject to provider policy changes. Information
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create Tavily search instance
 tavily_search = TavilySearch()
@@ -74,7 +74,7 @@ for result in results:
 ### Using Multiple API Keys
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create search instance with multiple API keys for load balancing
 api_keys = "tvly-key1,tvly-key2,tvly-key3"
@@ -94,7 +94,7 @@ for result in results:
 ### Custom Rate Limiting
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create search instance with custom rate limiting
 tavily_search = TavilySearch(rate_limit_delay=1.0)
@@ -113,7 +113,7 @@ for result in results:
 ### Advanced Search with AI Answer
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create Tavily search instance
 tavily_search = TavilySearch()
@@ -139,7 +139,7 @@ for result in results:
 ### Domain Filtering
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create Tavily search instance
 tavily_search = TavilySearch()
@@ -163,7 +163,7 @@ for result in results:
 ### News and Research Search
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
+from polyseek import TavilySearch
 
 # Create Tavily search instance
 tavily_search = TavilySearch()
@@ -203,8 +203,8 @@ for result in research_results:
 ### Fetching Web Page Content
 
 ```python
-from toolregistry_hub.websearch import TavilySearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import TavilySearch
+from polyseek.base import BaseSearch
 
 # Create Tavily search instance
 tavily_search = TavilySearch()

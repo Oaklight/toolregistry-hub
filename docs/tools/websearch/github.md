@@ -70,7 +70,7 @@ GitHub Search API works without any authentication:
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 
@@ -87,7 +87,7 @@ for result in results:
 ### Sorted by Stars
 
 ```python
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 
@@ -106,7 +106,7 @@ results = search.search(
 import os
 os.environ["GITHUB_TOKENS"] = "ghp_token1,ghp_token2"
 
-from toolregistry_hub.websearch import GitHubSearch
+from polyseek import GitHubSearch
 
 search = GitHubSearch()
 # Automatically uses PATs with key rotation
@@ -116,7 +116,7 @@ results = search.search("topic:machine-learning stars:>5000")
 ### Via Unified Search
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 results = ws.search("machine learning language:python", engine="github", count=5)

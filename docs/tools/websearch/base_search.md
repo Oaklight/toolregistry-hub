@@ -29,8 +29,8 @@ To implement a custom search engine, you need to inherit from the `BaseSearch` c
 
 ```python
 from typing import Any, List, Optional
-from toolregistry_hub.websearch.base import BaseSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from polyseek.base import BaseSearch
+from polyseek.search_result import SearchResult
 
 class MyCustomSearch(BaseSearch):
     def __init__(self, api_key: Optional[str] = None):

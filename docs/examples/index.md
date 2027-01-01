@@ -64,7 +64,7 @@ info = PathInfo.info("/path/to/file")
 
 ```python
 from toolregistry_hub import Fetch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # Fetch a page
 Fetch().fetch_content("https://example.com")
@@ -78,7 +78,7 @@ for r in results:
 
 !!! tip "Choosing an engine"
     ```python
-    from toolregistry_hub.websearch import BraveSearch, TavilySearch
+    from polyseek import BraveSearch, TavilySearch
 
     brave = BraveSearch()          # needs BRAVE_API_KEY
     tavily = TavilySearch()        # needs TAVILY_API_KEY
@@ -100,7 +100,7 @@ pip install toolregistry-hub[server]
 
 # Start — every tool is loaded by default
 toolregistry-hub openapi --port 8000
-# → Swagger UI: http://localhost:8000/docs
+# → Swagger UI: http://localhost:8000/openapi/docs
 ```
 
 ```python

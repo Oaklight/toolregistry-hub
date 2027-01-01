@@ -46,7 +46,7 @@ Serper search provides functionality to perform web searches using the Serper AP
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 # Create Serper search instance
 serper_search = SerperSearch()
@@ -66,7 +66,7 @@ for result in results:
 ### Using Multiple API Keys
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 # Create search instance with multiple API keys for load balancing
 api_keys = "key1,key2,key3"
@@ -86,7 +86,7 @@ for result in results:
 ### Advanced Search Parameters
 
 ```python
-from toolregistry_hub.websearch import SerperSearch
+from polyseek import SerperSearch
 
 serper_search = SerperSearch()
 

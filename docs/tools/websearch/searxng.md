@@ -64,7 +64,7 @@ When the `SEARXNG_API_KEY` is set, it is automatically included as an `X-API-Key
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # Create SearXNG search instance
 searxng_search = SearXNGSearch()
@@ -83,7 +83,7 @@ for result in results:
 ### Using Custom SearXNG Instance
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # Create search instance using custom SearXNG instance
 searxng_search = SearXNGSearch(base_url="https://your-searxng-instance.com")
@@ -102,7 +102,7 @@ for result in results:
 ### Using API Key Authentication
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # Pass API key explicitly
 searxng_search = SearXNGSearch(
@@ -121,7 +121,7 @@ results = searxng_search.search("Python programming", max_results=5)
 ### Setting Timeout
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
+from polyseek import SearXNGSearch
 
 # Create SearXNG search instance
 searxng_search = SearXNGSearch()
@@ -140,8 +140,8 @@ for result in results:
 ### Fetching Web Page Content
 
 ```python
-from toolregistry_hub.websearch import SearXNGSearch
-from toolregistry_hub.websearch.base import BaseSearch
+from polyseek import SearXNGSearch
+from polyseek.base import BaseSearch
 
 # Create SearXNG search instance
 searxng_search = SearXNGSearch()

@@ -43,13 +43,10 @@ Hub-only options are accepted before or after the command.
 - The launcher prints the Hub banner and update check itself (the server
   banner is suppressed) and sets `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`
   before starting the server. The foreground process always runs the Hub app,
-  so `local-hub run` is unaffected. toolregistry-server 0.9.0 does not read the
-  variable, so a hub it starts as a detached process (`local-hub ensure`, or
-  `hub-shim` without `--no-spawn`) is `toolregistry-server local-hub run
-  --config <preset>`: the preset tools are served because the server loads the
-  Python sources, but the Hub-only helpers (discovery helpers,
-  `toolcall_reason` injection, admin panel) are not applied to that process.
-  The launcher prints a warning on stderr in that case.
+  so `local-hub run` is unaffected. toolregistry-server 0.13.0 reads the
+  variable, so a detached hub (`local-hub ensure`, or `hub-shim` without
+  `--no-spawn`) starts through the Hub launcher with the Hub helpers. An older
+  server ignores it; the launcher then prints a warning on stderr.
 - `toolregistry-hub <command> --help` shows the server options for the
   translated command; `toolregistry-hub --help` lists the Hub commands and
   flags.
@@ -65,9 +62,14 @@ Hub-only options are accepted before or after the command.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--admin-port PORT` | — | Enable the core admin panel on this port |
 | `--tool-discovery` / `--no-tool-discovery` | enabled | Progressive tool disclosure via `discover_tools` |
 | `--think-augment` / `--no-think-augment` | enabled | Inject `toolcall_reason` property into tool schemas |
+
+The admin panel is a gateway frontend. Pass `--admin --admin-token-file PATH`
+(or `--admin-token TOKEN`) on `openapi`, an HTTP `mcp` transport, or
+`gateway`; the panel is served at `/admin` on the same port and requires an
+operator token separate from the serving tokens. The old Hub-only
+`--admin-port` flag was removed.
 
 ## Commands
 
@@ -93,6 +95,7 @@ toolregistry-hub openapi [OPTIONS]
 | `--profile {remote,local}` | none | Deployment profile filter (see below) |
 | `--config-reload` / `--no-config-reload` | disabled | Reload the config file when it changes |
 | `--reload` | — | Auto-reload for development |
+| `--admin` / `--admin-token-file PATH` | disabled | Serve the gateway admin panel at `/admin` (operator token required) |
 
 ### `mcp`
 
@@ -120,7 +123,9 @@ toolregistry-hub mcp [OPTIONS]
 ### `gateway`
 
 Serve OpenAPI and MCP from one process. This is the server command; use
-`toolregistry-hub gateway --help` for its full option set.
+`toolregistry-hub gateway --help` for its full option set, including the
+admin panel flags `--admin --admin-token-file PATH` and the frontend switches
+`--openapi` / `--no-openapi`, `--mcp` / `--no-mcp`, `--sse` / `--no-sse`.
 
 ```bash
 toolregistry-hub gateway [OPTIONS]
@@ -145,14 +150,10 @@ toolregistry-hub local-hub [run|ensure|stop|status] [OPTIONS]
 
 The launcher sets `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub` before
 running the server, so a server that reads the variable starts a detached hub
-through the Hub launcher with the resolved preset. toolregistry-server 0.9.0
-ignores it: a hub it starts detached is then `toolregistry-server local-hub run
---config <preset>`, which serves the preset tools (the server loads the Python
-sources) but does not apply the Hub-only helpers (discovery helpers,
-`toolcall_reason` injection, admin panel). The launcher warns on stderr when it
-expects a detached hub and the installed server does not read the variable.
-The `run` action is unaffected: it serves in the launcher process with the Hub
-app.
+through the Hub launcher with the resolved preset. toolregistry-server 0.13.0
+reads it; an older server ignores it, and the launcher warns on stderr when it
+expects a detached hub. The `run` action is unaffected: it serves in the
+launcher process with the Hub app.
 
 ### `hub-shim`
 

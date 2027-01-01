@@ -74,7 +74,7 @@ Arctic Shift is completely free:
 ### Basic Usage
 
 ```python
-from toolregistry_hub.websearch import RedditSearch
+from polyseek import RedditSearch
 
 search = RedditSearch()
 
@@ -91,7 +91,7 @@ for result in results:
 ### Using Keyword Arguments
 
 ```python
-from toolregistry_hub.websearch import RedditSearch
+from polyseek import RedditSearch
 
 search = RedditSearch()
 
@@ -108,7 +108,7 @@ results = search.search("r/python async", after="30d", before="1d")
 ### Via Unified Search
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 ws = WebSearch()
 results = ws.search("r/python web scraping", engine="reddit", count=5)

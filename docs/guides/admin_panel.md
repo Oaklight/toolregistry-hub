@@ -15,6 +15,22 @@ interrupt the other, and the panel stays up while a session reconnects.
 The panel always mounts the **Kanban** tab, backed by the same SQLite file the
 `board-*` MCP tools write to.
 
+## Gateway admin panel
+
+When tools are served through the gateway, enable its built-in admin panel on
+the same port with an operator token:
+
+```bash
+toolregistry-hub openapi --host 0.0.0.0 --port 8000 \
+  --admin --admin-token-file ~/.config/toolregistry-hub/admin-token
+```
+
+The panel is served at `/admin` and requires the operator token, which is
+separate from `API_BEARER_TOKEN`. The standalone `toolregistry-hub admin`
+command below runs in its own process and adds the Kanban extension that
+shares the board database with the MCP tools. For container deployments, see
+[Docker Deployment](docker.md).
+
 ## Command
 
 ```bash

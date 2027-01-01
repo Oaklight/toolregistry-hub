@@ -24,8 +24,8 @@ Search results mainly use the following classes:
 ## Usage Examples
 
 ```python
-from toolregistry_hub.websearch import BingSearch
-from toolregistry_hub.websearch.search_result import SearchResult
+from polyseek import BingSearch
+from polyseek.search_result import SearchResult
 
 # Using Bing search
 bing_search = BingSearch()

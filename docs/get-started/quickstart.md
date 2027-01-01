@@ -14,6 +14,11 @@ This page gets you from zero to working code in under a minute. For the full too
 
 Make sure you have [installed toolregistry-hub](installation.md) first.
 
+The bare install covers Calculator, DateTime, FileOps, FileSearch and Fetch.
+`BashTool` needs `pip install toolregistry-hub[bashtool]`, and web search
+needs `pip install toolregistry-hub[polyseek]` (both are included in
+`toolregistry-hub[server]`).
+
 ## Try It
 
 ### Math & Units
@@ -53,7 +58,7 @@ FileOps.edit("config.py",
 
 ```python
 from toolregistry_hub import Fetch
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 Fetch().fetch_content("https://example.com")         # extract page content
 
@@ -80,7 +85,7 @@ print(result["stdout"])  # Python 3.11.5
 ```bash
 pip install toolregistry-hub[server]
 toolregistry-hub openapi --port 8000
-# → API docs at http://localhost:8000/docs
+# → API docs at http://localhost:8000/openapi/docs
 ```
 
 ## What's Next?

@@ -33,9 +33,12 @@ toolregistry-hub openapi --host 0.0.0.0 --port 8000
 
 Once running:
 
-- API root: `http://localhost:8000`
-- Interactive docs: `http://localhost:8000/docs`
-- OpenAPI spec: `http://localhost:8000/openapi.json`
+- Gateway root: `http://localhost:8000`
+- Interactive docs: `http://localhost:8000/openapi/docs`
+- OpenAPI spec: `http://localhost:8000/openapi/openapi.json`
+- Tool endpoints: `http://localhost:8000/openapi/tools/...`
+- Admin panel (opt-in): `http://localhost:8000/admin` with
+  `--admin --admin-token-file PATH`
 
 ### MCP
 
@@ -55,7 +58,7 @@ toolregistry-hub mcp --transport stdio
 ### curl
 
 ```bash
-curl -X POST "http://localhost:8000/tools/calculator/evaluate" \
+curl -X POST "http://localhost:8000/openapi/tools/calculator/evaluate" \
   -H "Content-Type: application/json" \
   -d '{"expression": "2 + 2 * 3"}'
 ```
@@ -66,7 +69,7 @@ curl -X POST "http://localhost:8000/tools/calculator/evaluate" \
 import requests
 
 response = requests.post(
-    "http://localhost:8000/tools/calculator/evaluate",
+    "http://localhost:8000/openapi/tools/calculator/evaluate",
     json={"expression": "2 + 2 * 3"},
 )
 print(response.json())  # {"result": "8"}

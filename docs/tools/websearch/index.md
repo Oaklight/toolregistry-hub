@@ -1,5 +1,11 @@
 # Web Search Tools
 
+!!! note "Optional extra"
+    The web search tools come from the optional `polyseek` package
+    (`polyseek>=0.16.1`). Install it with `pip install toolregistry-hub[polyseek]`
+    (included in `toolregistry-hub[server]`).
+
+
 The web search tools provide functionality to perform web searches through various search engines. This module supports multiple search engines, including Brave, Serper, SearXNG, Tavily, and Google (via BrightData/Scrapeless).
 
 !!! note "Bing Search Removed"
@@ -55,7 +61,7 @@ Currently supported search engines include:
 ### Unified Entry Point (Recommended)
 
 ```python
-from toolregistry_hub.websearch import WebSearch
+from polyseek import WebSearch
 
 # Auto-select the best available engine
 ws = WebSearch()
@@ -76,7 +82,7 @@ engines = ws.list_engines()
 ### Direct Engine Usage
 
 ```python
-from toolregistry_hub.websearch import BraveSearch, SearXNGSearch, TavilySearch, BrightDataSearch, ScrapelessSearch, SerperSearch
+from polyseek import BraveSearch, SearXNGSearch, TavilySearch, BrightDataSearch, ScrapelessSearch, SerperSearch
 
 # Using Brave search (Recommended)
 brave_search = BraveSearch()

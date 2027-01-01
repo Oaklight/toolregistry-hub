@@ -1,23 +1,27 @@
 ---
 title: Docker Deployment
 summary: Deploy ToolRegistry Hub server with Docker and Docker Compose
-description: Run the hub server in a container with Caddy gateway, tool configuration, and production tips.
-keywords: docker, compose, caddy, deployment, container
+description: Run the hub server in a container built on toolregistry-server, with a single gateway for OpenAPI, MCP, SSE and the opt-in admin panel.
+keywords: docker, compose, gateway, deployment, container
 author: Oaklight
 ---
 
 # Docker Deployment
 
-Pre-built Docker images bundle the hub server with all dependencies. A Docker Compose stack adds a Caddy reverse proxy that exposes OpenAPI + MCP on a single port.
+Pre-built Docker images are built on
+[`oaklight/toolregistry-server`](https://hub.docker.com/r/oaklight/toolregistry-server)
+and install the Hub with the `server` extra (including the `bashtool` and
+`polyseek` tool packages). One gateway process exposes OpenAPI, MCP
+streamable HTTP, MCP SSE and the opt-in admin panel on port 8000.
 
 ## Docker Files
 
 The project includes several Docker-related files in the `docker/` directory:
 
-- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — Container definition
-- [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — Docker Compose configuration with Caddy gateway
+- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — Container definition built on `oaklight/toolregistry-server:0.13.0`
+- [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — Docker Compose configuration with the single gateway service
+- [`compose.dev.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.dev.yaml) — Local build configuration
 - [`.env.sample`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/.env.sample) — Sample environment variables file
-- [`Caddyfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Caddyfile) — Caddy reverse proxy configuration
 - [`Makefile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Makefile) — Build automation and deployment targets
 
 ## Quick Start
@@ -26,16 +30,27 @@ The quickest way to get started is using the pre-built Docker image with Docker 
 
 1. Create a `.env` file based on the sample
 2. (Optional) Create a `tools.jsonc` file to customize which tools are loaded (see [Tool Configuration](#tool-configuration) below)
-3. Start the server using Docker Compose: `docker-compose up -d`
+3. Start the server using Docker Compose: `docker compose up -d`
 
-The server will be available at `http://localhost:8000` (or the port set by `GATEWAY_PORT`).
+The server is available at `http://localhost:8000` (or the port set by `GATEWAY_PORT`).
+
+Endpoints:
+
+| Path | Frontend |
+|------|----------|
+| `/openapi/docs` | OpenAPI documentation |
+| `/openapi/openapi.json` | OpenAPI document |
+| `/openapi/tools/...` | Tool REST endpoints |
+| `/mcp` | MCP streamable HTTP |
+| `/sse` | MCP SSE |
+| `/admin` | Admin panel (opt-in, `--admin --admin-token-file`) |
 
 ## Environment Variables
 
 Key environment variables:
 
 - `API_BEARER_TOKEN`: Authentication token for API access
-- `GATEWAY_PORT`: External port for the Caddy gateway (default: 8000)
+- `GATEWAY_PORT`: External port for the gateway (default: 8000)
 - `IMAGE_TAG`: Docker image tag to use (default: `latest`)
 - `SEARXNG_URL`: URL for SearXNG search engine
 - `BRAVE_API_KEY`: API key for Brave search, supporting comma separating multiple keys (round robin)
@@ -47,50 +62,60 @@ Key environment variables:
 
 ## Architecture
 
-### Caddy Gateway
+### Single Gateway
 
-The Docker Compose stack uses a Caddy reverse proxy as a unified entry point. All three service backends run behind a single external port:
+The Compose stack runs one `gateway` service. The gateway serves every
+frontend on one port:
 
 | Path | Backend | Description |
 |------|---------|-------------|
+| `/openapi/docs` | OpenAPI | Interactive API documentation |
+| `/openapi/openapi.json` | OpenAPI | OpenAPI document |
 | `/mcp` | MCP streamable-http | Primary MCP endpoint |
 | `/sse` | MCP SSE | Server-Sent Events transport |
-| `/docs` | OpenAPI | Interactive API documentation |
-| `/openapi` | → `/docs` | Convenience redirect |
-| `/*` | OpenAPI | Default backend |
+| `/admin` | Admin panel | Opt-in operator panel |
 
-All backends are configured with `flush_interval -1` to prevent SSE/streaming buffering.
-
-Backend services use `expose` instead of `ports` — they are not directly accessible from the host, only through the Caddy gateway.
+The Compose service passes `--profile=remote` by default. Remove that flag or
+set a profile in your own command to serve local tools such as `file_ops` and
+`bash`.
 
 ### Admin Panel Access
 
-Each service runs an admin panel on port 8001 (`--admin-port=8001`). The Caddy gateway exposes them under password-protected sub-paths:
+The admin panel is a gateway frontend, disabled by default. Enable it on the
+service command with an operator token:
 
-| Path | Backend |
-|------|---------|
-| `/admin/openapi/` | OpenAPI server admin |
-| `/admin/mcp-http/` | MCP Streamable HTTP admin |
-| `/admin/mcp-sse/` | MCP SSE admin |
-
-To set up basic auth, generate a bcrypt password hash:
-
-```bash
-docker run --rm caddy:2-alpine caddy hash-password --plaintext YOUR_PASSWORD
+```yaml
+command:
+  [
+    "toolregistry-hub",
+    "gateway",
+    "--host=0.0.0.0",
+    "--port=8000",
+    "--admin",
+    "--admin-token-file=/config/admin-token",
+  ]
+volumes:
+  - ./admin-token:/config/admin-token:ro
 ```
 
-Then configure it in the Caddyfile's `basic_auth` block.
+The panel is then served at `/admin` on the same port. The operator token is
+separate from `API_BEARER_TOKEN`; mount it read-only and keep it out of the
+process list by using `--admin-token-file`.
+
+For a standalone panel with the Kanban tab in its own process, use
+`toolregistry-hub admin`; see the [Admin Panel guide](admin_panel.md).
 
 The Docker image is available for both `linux/amd64` and `linux/arm64` architectures. Multi-arch images are automatically built and published to DockerHub on each release.
 
 ## Server Modes
 
-With the Caddy gateway, all modes are available simultaneously on a single port. For standalone use without the gateway:
+The gateway serves all modes simultaneously on one port by default. To run a
+single mode, override the command:
 
-### OpenAPI Mode (Default)
+### OpenAPI Mode
 
 ```bash
-docker run -p 8000:8000 oaklight/toolregistry-hub-server:latest
+docker run -p 8000:8000 oaklight/toolregistry-hub-server:latest toolregistry-hub openapi --host=0.0.0.0 --port=8000
 ```
 
 ### MCP Mode with Streamable HTTP Transport
@@ -136,7 +161,7 @@ You can customize which tools are loaded at startup using a `tools.jsonc` config
     }
     ```
 
-3. Restart the containers:
+3. Restart the container:
 
     ```bash
     docker compose restart
@@ -152,7 +177,21 @@ You can customize which tools are loaded at startup using a `tools.jsonc` config
 For full configuration details, see the [Server Configuration — Tool Configuration](server.md#tool-configuration) documentation.
 
 !!! tip "No Configuration File"
-    If no `tools.jsonc` file is present, the server loads all available tools with default settings. The volume mount will simply be ignored if the file doesn't exist.
+    If no `tools.jsonc` file is present, the server loads the packaged default tool preset. The volume mount will simply be ignored if the file doesn't exist.
+
+## Build from Source
+
+The Dockerfile copies `dist/` for local wheels, so create it first:
+
+```bash
+mkdir -p dist
+python -m build --wheel
+docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
+```
+
+Use `--build-arg SERVER_VERSION=0.13.0` to choose the base server image,
+`PACKAGE_VERSION` to install a release from PyPI, or `LOCAL_WHEEL` to install
+a wheel from `dist/`.
 
 ## Development Deployment
 
@@ -174,7 +213,7 @@ This target:
 
 | Issue | Solution |
 |-------|----------|
-| Container fails to start | `docker logs toolregistry-hub-server` |
+| Container fails to start | `docker logs <container>` |
 | Cannot connect to server | Check port mapping and firewall rules |
 | Auth failing | Verify `API_BEARER_TOKEN` matches the request header |
 | Search tools unavailable | Confirm API keys are set — see [Environment Variables](../reference/environment.md) |

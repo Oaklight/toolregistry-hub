@@ -8,7 +8,10 @@ author: Oaklight
 
 # API Endpoints
 
-When running in OpenAPI mode, the server exposes the following endpoints. Interactive documentation is available at `/docs` after startup.
+When running in OpenAPI mode, the gateway mounts the OpenAPI frontend under
+`/openapi`, so every path below is relative to `/openapi` (for example
+`POST http://localhost:8000/openapi/tools/calculator/evaluate`). Interactive
+documentation is available at `/openapi/docs` after startup.
 
 ## Calculator
 

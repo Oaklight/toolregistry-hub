@@ -72,7 +72,7 @@ Bright Data offers very generous free tier allowances:
 ### Python API
 
 ````python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # Initialize search client
 search = BrightDataSearch()
@@ -90,7 +90,7 @@ for result in results:
 ### Using Multiple API Keys
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # Create search instance with multiple API keys for load balancing
 api_keys = "token1,token2,token3"
@@ -186,7 +186,7 @@ curl -X POST "http://localhost:8000/tools/brightdata/search" \
 ### Batch Search
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 search = BrightDataSearch()
 
@@ -203,7 +203,7 @@ print(f"Total results retrieved: {len(all_results)}")
 ### Deep Search (Multiple Pages)
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 search = BrightDataSearch()
 
@@ -224,7 +224,7 @@ for page in range(3):  # Get first 3 pages
 ### Custom Configuration
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 # Use custom configuration
 search = BrightDataSearch(
@@ -313,7 +313,7 @@ Bright Data API request timed out after 10s
 ### Error Handling Example
 
 ```python
-from toolregistry_hub.websearch import BrightDataSearch
+from polyseek import BrightDataSearch
 
 try:
     search = BrightDataSearch()
@@ -404,7 +404,7 @@ This configuration tells the parser:
 - [Bright Data Official Documentation](https://docs.brightdata.com/)
 - [Bright Data API Reference](https://docs.brightdata.com/api-reference)
 - [Bright Data Console](https://brightdata.com/cp)
-- Universal Google parser implementation: `toolregistry_hub.websearch.google_parser`
+- Universal Google parser implementation: `polyseek.google_parser`
 
 ## License
 
