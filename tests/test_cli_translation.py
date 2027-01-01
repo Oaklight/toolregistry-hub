@@ -167,8 +167,6 @@ class TestHubFlags:
         options = cli.HubOptions()
         kept = cli._strip_hub_flags(
             [
-                "--admin-port",
-                "8081",
                 "--no-tool-discovery",
                 "--no-think-augment",
                 "openapi",
@@ -179,36 +177,34 @@ class TestHubFlags:
         )
 
         assert kept == ["openapi", "--port", "9"]
-        assert options.admin_port == 8081
         assert options.enable_discovery is False
         assert options.enable_think is False
 
     def test_equals_form_and_defaults(self):
         options = cli.HubOptions()
         kept = cli._strip_hub_flags(
-            ["mcp", "--admin-port=8082", "--tool-discovery", "--think-augment"],
+            ["mcp", "--tool-discovery", "--think-augment"],
             options,
         )
 
         assert kept == ["mcp"]
-        assert options.admin_port == 8082
         assert options.enable_discovery is True
         assert options.enable_think is True
+
+    def test_gateway_admin_flags_are_forwarded(self):
+        """The gateway owns the admin panel; its flags pass through."""
+        options = cli.HubOptions()
+        kept = cli._strip_hub_flags(
+            ["--admin", "--admin-token-file", "/tmp/token", "openapi"],
+            options,
+        )
+
+        assert kept == ["--admin", "--admin-token-file", "/tmp/token", "openapi"]
 
     def test_no_banner_is_recorded_and_stripped(self):
         options = cli.HubOptions()
         assert cli._strip_hub_flags(["--no-banner", "openapi"], options) == ["openapi"]
         assert options.no_banner is True
-
-    def test_missing_admin_port_value_exits(self):
-        with pytest.raises(SystemExit) as exc:
-            cli._strip_hub_flags(["--admin-port"], cli.HubOptions())
-        assert exc.value.code == 2
-
-    def test_bad_admin_port_value_exits(self):
-        with pytest.raises(SystemExit) as exc:
-            cli._strip_hub_flags(["--admin-port", "eighty"], cli.HubOptions())
-        assert exc.value.code == 2
 
 
 class TestMain:
@@ -237,8 +233,6 @@ class TestMain:
 
         cli.main(
             [
-                "--admin-port",
-                "8081",
                 "--no-think-augment",
                 "--no-tool-discovery",
                 "mcp",
@@ -246,7 +240,6 @@ class TestMain:
         )
 
         app = calls["app"]
-        assert app.admin_port == 8081
         assert app.enable_think is False
         assert app.enable_discovery is False
         assert calls["args"][1:] == [
@@ -256,6 +249,21 @@ class TestMain:
             "--config",
             PRESET,
         ]
+
+    def test_gateway_admin_flags_reach_the_gateway(self, monkeypatch):
+        calls = self._fake_cli(monkeypatch)
+
+        cli.main(["openapi", "--admin", "--admin-token-file", "/tmp/token"])
+
+        args = calls["args"]
+        assert args[:5] == [
+            "--no-banner",
+            "gateway",
+            "--openapi",
+            "--no-mcp",
+            "--no-sse",
+        ]
+        assert args[5:9] == ["--admin", "--admin-token-file", "/tmp/token", "--config"]
 
     def test_no_banner_suppresses_the_hub_banner(self, monkeypatch):
         calls = self._fake_cli(monkeypatch)
@@ -306,10 +314,10 @@ class TestMain:
             "local-hub",
             "hub-shim",
             "keys",
-            "--admin-port",
             "--no-banner",
         ):
             assert token in out
+        assert "--admin-port" not in out
 
     def test_no_arguments_prints_help(self, capsys):
         cli.main([])

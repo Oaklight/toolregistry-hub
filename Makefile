@@ -35,7 +35,6 @@ clean-package:
 # Build wheel with dev version stamp (x.y.z.devN+gHASH)
 build-wheel: clean-package
 	@set -e; \
-	git submodule update --init --recursive; \
 	ORIG_VER=$(VERSION); \
 	COMMIT=$$(git rev-parse --short HEAD); \
 	DEV_VER=$$(printf '%s' "$$ORIG_VER" | grep -q '\.dev[0-9]' && printf '%s+g%s' "$$ORIG_VER" "$$COMMIT" || printf '%s.dev0+g%s' "$$ORIG_VER" "$$COMMIT"); \
@@ -144,10 +143,10 @@ endif
 	docker save $(DOCKER_IMAGE):dev-test | zstd -3 | ssh $(SSH_TARGET) \
 		'zstd -d | docker load && \
 		 cd $(DEVTEST_STACK) && \
-		 docker compose up -d --force-recreate --no-deps openapi mcp-streamable-http mcp-sse && \
+		 docker compose up -d --force-recreate --no-deps gateway && \
 		 sleep 5 && \
 		 echo "=== Health check ===" && \
-		 curl -sS -o /dev/null -w "%{http_code} /docs\n" http://localhost:$(DEVTEST_PORT)/docs && \
+		 curl -sS -o /dev/null -w "%{http_code} /openapi/openapi.json\n" http://localhost:$(DEVTEST_PORT)/openapi/openapi.json && \
 		 curl -sS -o /dev/null -w "%{http_code} /mcp\n" -X POST http://localhost:$(DEVTEST_PORT)/mcp && \
 		 curl -sS -o /dev/null -w "%{http_code} /sse\n" --max-time 3 http://localhost:$(DEVTEST_PORT)/sse'; \
 	echo "==> Dev-test deployed successfully."
@@ -160,7 +159,7 @@ help:
 	@echo "  build-package  - Build the Python package"
 	@echo "  push-package   - Push the package to PyPI"
 	@echo "  clean-package  - Clean up build and distribution files"
-	@echo "  build-wheel    - Build wheel with dev version stamp and submodule check"
+	@echo "  build-wheel    - Build wheel with dev version stamp"
 	@echo ""
 	@echo "Docker targets:"
 	@echo "  build-docker   - Build Docker image"

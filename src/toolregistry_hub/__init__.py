@@ -8,7 +8,7 @@ This module serves as a central hub for various utility tools including:
 
 Example:
     ```python
-    from toolregistry.hub import Calculator, FileOps, ThinkTool
+    from toolregistry_hub import Calculator, FileOps, ThinkTool
     calc = Calculator()
     result = calc.add(1, 2)
     ops = FileOps()
@@ -17,6 +17,11 @@ Example:
     ```
 """
 
+from __future__ import annotations
+
+import importlib
+from typing import TYPE_CHECKING, Any
+
 from .academics import (
     AcademicSearch,
     AcademicSearchBackendError,
@@ -24,7 +29,6 @@ from .academics import (
     OpenAlexSearch,
     PaperResult,
 )
-from .bash_tool import BashTool
 from .board import BoardStore, BoardTools
 from .calculator import BaseCalculator, Calculator
 from .cron_tool import CronTool
@@ -34,15 +38,28 @@ from .file_ops import FileOps
 from .file_reader import FileReader
 from .file_search import FileSearch
 from .path_info import PathInfo
-from .polyseek import (
-    BraveSearch,
-    SearchResult,
-    SearXNGSearch,
-    SerperSearch,
-    TavilySearch,
-)
 from .think_tool import ThinkTool
 from .unit_converter import UnitConverter
+
+if TYPE_CHECKING:
+    from bashtool import BashTool
+    from polyseek import (
+        BraveSearch,
+        SearchResult,
+        SearXNGSearch,
+        SerperSearch,
+        TavilySearch,
+    )
+
+#: Exports that live in the optional ``bashtool`` / ``polyseek`` extras.
+_OPTIONAL_EXPORTS: dict[str, tuple[str, str, str]] = {
+    "BashTool": (".bash_tool", "BashTool", "bashtool"),
+    "BraveSearch": ("polyseek", "BraveSearch", "polyseek"),
+    "SearchResult": ("polyseek", "SearchResult", "polyseek"),
+    "SearXNGSearch": ("polyseek", "SearXNGSearch", "polyseek"),
+    "SerperSearch": ("polyseek", "SerperSearch", "polyseek"),
+    "TavilySearch": ("polyseek", "TavilySearch", "polyseek"),
+}
 
 __all__ = [
     "BashTool",
@@ -77,3 +94,29 @@ __all__ = [
 
 __version__ = "0.13.0.dev2"  # version convention
 version = __version__  # I made mistake. But here kept for backward compatibility
+
+
+def __getattr__(name: str) -> Any:
+    """Import an optional tool export on first access.
+
+    The bare ``toolregistry-hub`` install does not include ``bashtool`` or
+    ``polyseek``; keeping these imports lazy keeps ``import toolregistry_hub``
+    working without the optional extras.
+    """
+    target = _OPTIONAL_EXPORTS.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attr_name, extra = target
+    try:
+        if module_name.startswith("."):
+            module = importlib.import_module(module_name, __name__)
+        else:
+            module = importlib.import_module(module_name)
+    except ImportError as exc:
+        raise ImportError(
+            f"{name} requires the optional {extra!r} extra; install "
+            f"toolregistry-hub[{extra}] or toolregistry-hub[server]"
+        ) from exc
+    value = getattr(module, attr_name)
+    globals()[name] = value
+    return value

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Annotated, TypedDict
 
 from toolregistry import ToolTag
-from toolregistry.parameter_models import Doc
+from toolregistry.tools.parameter_models import Doc
 
 from ._metadata import tool_metadata
 from .gitignore import GitIgnoreFilter

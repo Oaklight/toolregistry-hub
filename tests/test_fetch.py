@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 
 import pytest
-from toolregistry.netpolicy import clear_address_cache
+from toolregistry.transport.netpolicy import clear_address_cache
 
 from toolregistry_hub._vendor.httpclient import (
     HttpConnectionError,
@@ -79,7 +79,9 @@ def _deterministic_fetch_dns(monkeypatch):
             ]
         return real_getaddrinfo(host, port, *args, **kwargs)
 
-    monkeypatch.setattr("toolregistry._netpolicy.socket.getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(
+        "toolregistry.transport.netpolicy.socket.getaddrinfo", fake_getaddrinfo
+    )
     yield
     clear_address_cache()
 
@@ -2790,7 +2792,7 @@ class TestFetchRedirectPolicy:
         mock_get.return_value = _redirect_response("http://internal.example/secret")
         with (
             patch(
-                "toolregistry._netpolicy.socket.getaddrinfo",
+                "toolregistry.transport.netpolicy.socket.getaddrinfo",
                 return_value=[
                     (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.9.8.7", 0))
                 ],

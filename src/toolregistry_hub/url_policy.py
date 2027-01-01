@@ -1,6 +1,6 @@
 """Outbound URL policy for the fetch tool.
 
-The address decision belongs to :mod:`toolregistry.netpolicy`; this module
+The address decision belongs to :mod:`toolregistry.transport.netpolicy`; this module
 adds only the rules the hub owns:
 
 * ``fetch`` accepts ``http`` and ``https`` only.  The core policy also allows
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
-from toolregistry.netpolicy import (
+from toolregistry.transport.netpolicy import (
     PrivateAddressError,
     UnsafeAddressError,
     validate_outbound_url,

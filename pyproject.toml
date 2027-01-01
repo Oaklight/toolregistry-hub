@@ -35,14 +35,20 @@ classifiers = [
 ]
 dependencies = [
     # Every tool class subclasses toolregistry.Tool and the reader/search
-    # modules import toolregistry.parameter_models, so the core library is a
-    # hard runtime dependency of the bare install, not just of the server
+    # modules import toolregistry.tools.parameter_models, so the core library
+    # is a hard runtime dependency of the bare install, not just of the server
     # extras.  Tool modules also declare their metadata with the core
-    # ``@tool_metadata`` decorator, which first shipped in 0.21.0.
-    "toolregistry>=0.21.0,<1.0.0",
+    # ``@tool_metadata`` decorator.
+    "toolregistry>=0.24.0,<1.0.0",
 ]
 
 [project.optional-dependencies]
+bashtool = [
+    "bashtool>=0.4.0",
+]
+polyseek = [
+    "polyseek>=0.16.1",
+]
 dev = [
     "ty==0.0.54",
     "ruff==0.15.20",
@@ -63,18 +69,21 @@ reader_plus = [
 ]
 server_core = [
     # The runtime source manager and the gateway are the launcher path.  The
-    # core floor repeats the ``@tool_metadata`` requirement so an extra
-    # install cannot resolve an older core through a server constraint.
-    "toolregistry-server>=0.9.0",
-    "toolregistry>=0.21.0",
+    # server extra floor is 0.13.0 (gateway admin and native server CLI) and
+    # the core floor repeats the 0.24.0 requirement.  The default server
+    # install includes the optional tool packages the packaged preset loads.
+    "toolregistry-server>=0.13.0",
+    "toolregistry>=0.24.0",
+    "toolregistry-hub[bashtool]",
+    "toolregistry-hub[polyseek]",
 ]
 server_openapi = [
     "toolregistry-hub[server_core]",
-    "toolregistry-server[gateway]>=0.9.0",
+    "toolregistry-server[gateway]>=0.13.0",
 ]
 server_mcp = [
     "toolregistry-hub[server_core]",
-    "toolregistry-server[mcp]>=0.9.0",
+    "toolregistry-server[mcp]>=0.13.0",
 ]
 server = [
     "toolregistry-hub[server_openapi]",
@@ -88,14 +97,11 @@ Issues = "https://github.com/Oaklight/toolregistry-hub/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-exclude = ["toolregistry_hub.polyseek._core*", "toolregistry_hub.bashtool._core*"]
 
 [tool.setuptools.package-data]
 "toolregistry.hub" = ["py.typed"]
 "toolregistry_hub" = ["py.typed", "data/*.yaml"]
 "toolregistry_hub.board" = ["assets/*.js", "assets/*.css"]
-"toolregistry_hub.bashtool" = ["_core/src/bashtool/**/*.py", "_core/src/bashtool/py.typed"]
-"toolregistry_hub.polyseek" = ["_core/src/polyseek/**/*.py", "_core/src/polyseek/py.typed"]
 
 [tool.setuptools.dynamic]
 version = { attr = "toolregistry_hub.__version__" }
@@ -106,7 +112,7 @@ toolregistry-hub = "toolregistry_hub.server.cli:main"
 [tool.ruff]
 line-length = 88
 target-version = "py310"
-exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/polyseek/_core*", "src/toolregistry_hub/bashtool/_core*"]
+exclude = ["src/toolregistry_hub/_vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
@@ -121,7 +127,7 @@ python-version = "3.10"
 
 [tool.ty.src]
 include = ["src", "tests"]
-exclude = ["src/toolregistry_hub/_vendor", "src/toolregistry_hub/polyseek/_core*", "src/toolregistry_hub/bashtool/_core*"]
+exclude = ["src/toolregistry_hub/_vendor"]
 
 [tool.ty.rules]
 unresolved-import = "ignore"
@@ -140,7 +146,7 @@ markers = [
 [tool.complexipy]
 paths = ["src/toolregistry_hub"]
 max-complexity-allowed = 20
-exclude = ["_vendor", "bashtool", "polyseek"]
+exclude = ["_vendor"]
 
 [tool.zerodep]
 vendor-dir = "src/toolregistry_hub/_vendor"

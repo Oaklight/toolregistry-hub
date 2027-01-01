@@ -11,7 +11,6 @@ import importlib.util
 import json
 import time
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 from toolregistry_server.source_manager import (  # noqa: E402
@@ -96,39 +95,30 @@ class TestSourceManagerOwnsRegistration:
         assert manager.registry.get_tool("think-think") is None
 
 
-class TestAdminPort:
-    def test_admin_port_serves_a_panel(self, config_path) -> None:
-        """--admin-port reaches ``enable_admin`` and serves a real panel."""
-        import http.client
+class TestGatewayAdmin:
+    """Server 0.13 hosts the admin panel as a gateway frontend."""
 
-        app = HubApp()
-        payload: dict[str, Any] = {}
-        registry = app.prepare_registry(
-            tools_config_path=str(config_path),
+    def test_admin_flags_enable_the_gateway_frontend(self, config_path) -> None:
+        app = HubApp(enable_discovery=False)
+        gateway = app.create_gateway(
+            config_path=str(config_path),
             enable_discovery=False,
-            admin_port=0,  # ephemeral: no fixed port to collide on CI
             host="127.0.0.1",
+            admin_enabled=True,
+            admin_token="operator-secret",
         )
-        try:
-            info = registry.get_admin_info()
-            assert info is not None
-            # 0 selects an ephemeral port; the panel reports the bound one.
-            assert info.port != 0
-            assert info.host == "127.0.0.1"
+        frontends = {record["name"]: record for record in gateway.list_frontends()}
+        assert frontends["admin"]["enabled"] is True
+        assert frontends["admin"]["path"] == "/admin"
 
-            connection = http.client.HTTPConnection("127.0.0.1", info.port, timeout=10)
-            try:
-                connection.request("GET", "/api/tools")
-                response = connection.getresponse()
-                assert response.status == 200
-                payload = json.loads(response.read().decode("utf-8"))
-            finally:
-                connection.close()
-        finally:
-            registry.disable_admin()
-
-        names = {tool["name"] for tool in payload["tools"]}
-        assert {"calculator-evaluate", "datetime-now"} <= names
+    def test_admin_frontend_requires_an_operator_token(self, config_path) -> None:
+        app = HubApp(enable_discovery=False)
+        with pytest.raises(ValueError, match="operator token"):
+            app.create_gateway(
+                config_path=str(config_path),
+                enable_discovery=False,
+                admin_enabled=True,
+            )
 
 
 class TestServerWatcher:
@@ -249,16 +239,6 @@ class TestServerConfigKey:
         assert registry.get_tool("calculator-evaluate") is not None
         assert registry._think_augment is False
         assert "discover_tools" not in registry.list_tools(include_disabled=True)
-
-    def test_constructor_admin_port_starts_the_panel(self, config_path) -> None:
-        app = HubApp(enable_discovery=False, admin_port=0)
-        registry = app.prepare_registry(config_path=str(config_path), host="127.0.0.1")
-        try:
-            info = registry.get_admin_info()
-            assert info is not None
-            assert info.port != 0
-        finally:
-            registry.disable_admin()
 
     def test_the_injected_preset_stays_memory_only(self) -> None:
         from toolregistry_hub.server.registry import default_preset_path

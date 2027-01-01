@@ -1,6 +1,0 @@
-[submodule "src/toolregistry_hub/bashtool/_core"]
-	path = src/toolregistry_hub/bashtool/_core
-	url = https://github.com/Oaklight/bashtool.git
-[submodule "src/toolregistry_hub/polyseek/_core"]
-	path = src/toolregistry_hub/polyseek/_core
-	url = https://github.com/Oaklight/polyseek.git

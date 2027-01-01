@@ -4,9 +4,9 @@ import sys
 import tempfile
 
 import pytest
+from bashtool import CommandTimeoutError
 
 from toolregistry_hub.bash_tool import BashTool, _validate_command
-from toolregistry_hub.bashtool import CommandTimeoutError
 
 
 class TestBashToolExecute:
@@ -213,7 +213,7 @@ class TestUnsafeMode:
 
     @pytest.fixture(autouse=True)
     def _reset_warned(self, monkeypatch):
-        impl = sys.modules["toolregistry_hub.bashtool.bashtool"]
+        impl = sys.modules["bashtool.bashtool"]
         monkeypatch.setattr(impl, "_UNSAFE_WARNED", False)
 
     def test_unsafe_mode_skips_validation(self, monkeypatch):

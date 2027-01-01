@@ -68,7 +68,7 @@ behaviour.
 | --- | --- |
 | `url_policy.py`, `fetch.py` | **Security-relevant**, outbound network access. `url_policy.py` decides which URLs `fetch` may reach (scheme check; the address decision is in `toolregistry.netpolicy`); `fetch.py` applies it. Label `area:fetch`. |
 | `server/admin_cli.py` | **Security-relevant**, authentication. Resolves the admin panel's bearer token and refuses a non-loopback host without one. Label `area:server`. |
-| `bash_tool.py`, `bashtool/` | **Security-relevant**, `area:bash`. `BashTool` is tagged `DESTRUCTIVE` and `PRIVILEGED` in `bash_tool.py`. `bashtool/` is a git submodule (`Oaklight/bashtool`): a PR here changes the pinned commit. |
+| `bash_tool.py` | **Security-relevant**, `area:bash`. `BashTool` is tagged `DESTRUCTIVE` and `PRIVILEGED` in `bash_tool.py` and re-exported from the optional `bashtool` extra. |
 | `file_ops.py` | **Security-relevant**, `area:file-ops`. Tagged `DESTRUCTIVE` in the module. |
 | `cron_tool.py` | **Security-relevant**, `area:utilities`. Tagged `PRIVILEGED` in the module. |
 | `file_search.py`, `file_reader.py`, `path_info.py`, `gitignore.py` | `area:file-ops` |
