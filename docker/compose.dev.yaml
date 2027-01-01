@@ -5,8 +5,7 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     ports:
-      - 8000:8000
-      - 8001:8001
+      - "${GATEWAY_PORT:-8000}:8000"
     volumes:
       - ./tools.jsonc:/app/tools.jsonc:ro
     env_file:
@@ -22,12 +21,11 @@ services:
     command:
       [
         "toolregistry-hub",
-        "openapi",
+        "gateway",
         "--host=0.0.0.0",
         "--port=8000",
-        "--admin-port=8001",
       ]
-    ## To run in mcp streamable-http mode instead:
-    # command: ["toolregistry-hub", "mcp", "--transport=streamable-http", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]
-    ## To run in mcp sse mode instead:
-    # command: ["toolregistry-hub", "mcp", "--transport=sse", "--host=0.0.0.0", "--port=8000", "--admin-port=8001"]
+    ## To serve only OpenAPI:
+    # command: ["toolregistry-hub", "openapi", "--host=0.0.0.0", "--port=8000"]
+    ## To serve only MCP streamable HTTP:
+    # command: ["toolregistry-hub", "mcp", "--transport=streamable-http", "--host=0.0.0.0", "--port=8000"]

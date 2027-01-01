@@ -6,123 +6,92 @@
 
 [文档](https://toolregistry-hub.readthedocs.io/zh-cn/latest/) | [English Documentation](https://toolregistry-hub.readthedocs.io/en/latest/) | [GitHub](https://github.com/Oaklight/toolregistry-hub)
 
-ToolRegistry Hub 服务器支持 **MCP (Model Context Protocol)** 和 **OpenAPI** 模式。它**取代**了 [oaklight/openwebui-tool-server](https://github.com/Oaklight/openwebui-tool-server)。
+`toolregistry-hub` 的独立 Docker 部署，建立在 `oaklight/toolregistry-server`
+基镜像之上。单个网关进程在端口 8000 上提供 OpenAPI、MCP streamable HTTP、
+MCP SSE 以及可选的管理面板。它**取代**了
+[oaklight/openwebui-tool-server](https://github.com/Oaklight/openwebui-tool-server)。
 
-## 主要特性
+## 快速开始
 
-- 计算器、日期时间、网络搜索 (Brave/SearXNG/Tavily/Google)、文件操作、思考工具、看板、网页抓取等。
-- 完整列表：[文档](https://toolregistry-hub.readthedocs.io/zh-cn/latest/)。
-
-## Docker 快速命令
-
-**OpenAPI 模式 (默认):**
-
-```
-docker run -d --name toolregistry-hub -p 8000:8000 \
-  -e API_BEARER_TOKEN=your_token_here \
-  oaklight/toolregistry-hub-server:latest
-```
-
-访问：http://localhost:8000/docs
-
-**MCP Streamable HTTP:**
-
-```
-docker run -d --name toolregistry-hub-mcp -p 8001:8000 \
-  -e API_BEARER_TOKEN=your_token_here \
-  oaklight/toolregistry-hub-server:latest \
-  toolregistry-server --host=0.0.0.0 --port=8000 --mode=mcp
-```
-
-**MCP SSE:**
-
-```
-docker run -d --name toolregistry-hub-sse -p 8002:8000 \
-  -e API_BEARER_TOKEN=your_token_here \
-  oaklight/toolregistry-hub-server:latest \
-  toolregistry-server --host=0.0.0.0 --port=8000 --mode=mcp --mcp-transport=sse
-```
-
-将 `your_token_here` 替换为 [tokens.txt.example](tokens.txt.example) 中的令牌。更多环境变量见 [.env.sample](.env.sample)。
-
-## Docker Compose (所有模式)
-
-```
-cp .env.sample .env  # 编辑 API 密钥
-
-# 下载工具配置文件（jsDelivr CDN，推荐）
-curl -o tools.jsonc https://cdn.jsdelivr.net/gh/Oaklight/toolregistry-hub@master/tools.jsonc.example
-# 或直接从 GitHub 下载
-# curl -o tools.jsonc https://raw.githubusercontent.com/Oaklight/toolregistry-hub/master/tools.jsonc.example
-chmod 644 tools.jsonc  # 确保容器用户（appuser）可读
-
+```sh
+cp .env.sample .env          # 设置 API_BEARER_TOKEN 与工具 API 密钥
 docker compose up -d
 ```
 
-- OpenAPI: localhost:55093/docs
-- MCP HTTP: localhost:55094
-- MCP SSE: localhost:55095
+（可选）挂载工具配置文件：
 
-开发构建：`docker compose -f compose.dev.yaml up`
+```sh
+curl -o tools.jsonc https://cdn.jsdelivr.net/gh/Oaklight/toolregistry-hub@master/tools.jsonc.example
+chmod 644 tools.jsonc        # 确保容器用户 appuser (uid 10001) 可读
+```
+
+入口：
+
+| 路径 | 前端 |
+|------|------|
+| `/openapi/docs` | OpenAPI 文档 |
+| `/openapi/openapi.json` | OpenAPI 文档 JSON |
+| `/openapi/tools/...` | 工具 REST 端点 |
+| `/mcp` | MCP streamable HTTP |
+| `/sse` | MCP SSE |
+| `/admin` | 管理面板（需 `--admin --admin-token-file` 启用） |
+
+可通过 `GATEWAY_PORT` 修改发布端口（默认 `8000`），通过 `IMAGE_TAG` 固定
+镜像版本（默认 `latest`）。Compose 启动命令默认传入 `--profile=remote`；
+如需提供 `file_ops`、`bash` 等本地工具，请移除该标志。
+
+## 直接运行容器
+
+```sh
+docker run --rm -p 8000:8000 --env-file .env oaklight/toolregistry-hub-server:latest
+docker run --rm -p 8000:8000 --env-file .env oaklight/toolregistry-hub-server:latest \
+  toolregistry-hub openapi --host=0.0.0.0 --port=8000
+docker run --rm -p 8000:8000 --env-file .env oaklight/toolregistry-hub-server:latest \
+  toolregistry-hub mcp --transport=streamable-http --host=0.0.0.0 --port=8000
+docker run --rm -p 8000:8000 --env-file .env oaklight/toolregistry-hub-server:latest \
+  toolregistry-hub gateway --host=0.0.0.0 --port=8000 --admin \
+  --admin-token-file=/config/admin-token
+```
+
+网关把 OpenAPI 前端挂载在 `/openapi`，并在同一端口支持可选的管理面板
+`/admin`。管理面板的运维令牌与 `API_BEARER_TOKEN` 相互独立；请只读挂载到
+`/config` 并使用 `--admin-token-file`，避免令牌出现在进程列表中。
 
 ## 从源码构建
 
-```
-git clone https://github.com/Oaklight/toolregistry-hub
-cd docker
-docker build -t toolregistry-hub .
-docker run -p 8000:8000 --env-file .env toolregistry-hub
-```
+Dockerfile 会从 `dist/` 复制本地 wheel，请先创建该目录：
 
-## 网页抓取工具
-
-`fetch_content` 工具返回结构化 **dict**，而不是纯字符串：
-
-```json
-{
-  "content": "...",
-  "url": "https://example.com",
-  "strategy": "readability",
-  "quality": "high",
-  "content_type": "text/html",
-  "cached": false,
-  "elapsed_ms": 123,
-  "metadata": {"readability_score": 174.3, "content_length": 12345}
-}
+```sh
+mkdir -p dist
+python -m build --wheel
+docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
 ```
 
-### `strategy` 参数
+可用 `--build-arg SERVER_VERSION=0.13.0` 选择基镜像版本，用 `PACKAGE_VERSION`
+从 PyPI 安装指定版本，或用 `LOCAL_WHEEL` 安装 `dist/` 中的 wheel。开发构建：
+`docker compose -f docker/compose.dev.yaml up`。
 
-默认保持 `"auto"` 即可。仅当 `auto` 返回低质量结果需要重试时，才指定具体策略：
+## 配置
 
-| 策略 | 说明 |
-|---|---|
-| `auto` | 推荐 —— 按顺序尝试各 fallback |
-| `markdown` | Cloudflare 内容协商 |
-| `readability` | 本地 Readability 解析 |
-| `soup` | 本地 BeautifulSoup 降级 |
-| `veilrender` | 远程无头浏览器（需配置 `VEILRENDER_ENDPOINT`）|
-| `cdp` | 自托管 Chrome DevTools Protocol（需配置 `CDP_ENDPOINT`）|
-| `jina` | Jina Reader API（始终可用；可选配置 `JINA_API_KEY` 以提升限速上限）|
+- `API_BEARER_TOKEN`：Bearer 令牌，多个令牌以逗号分隔。
+- `API_BEARER_TOKENS_FILE`：每行一个令牌的文件。
+- `BRAVE_API_KEY`、`TAVILY_API_KEY`、`SERPER_API_KEY`、
+  `BRIGHTDATA_API_KEY`、`SCRAPELESS_API_KEY`、`SEARXNG_URL`：搜索服务凭证。
+- `JINA_API_KEY`、`CDP_ENDPOINT`、`VEILRENDER_ENDPOINT`：可选的抓取后端。
+- `TOOLS_CONFIG` 或挂载的 `tools.jsonc`：覆盖包内工具预设。没有配置文件时
+  使用包内默认预设。
+- `/config`：基镜像中的配置/状态卷；可挂载 `tools.jsonc` 或管理面板令牌文件。
 
-可选值在运行时动态缩窄—— `veilrender` 和 `cdp` 仅在配置了对应端点时才出现。
+完整参考见 [`.env.sample`](.env.sample) 与
+[文档](https://toolregistry-hub.readthedocs.io/zh-cn/latest/guides/docker/)。
 
-### Fallback 链
+## 安全说明
 
-```
-markdown → readability → soup → veilrender → cdp → jina → local_fallback
-```
-
-### VeilRender 配置
-
-VeilRender 是可选的远程无头浏览器服务，专为 JS 渲染页面和 SPA 设计。在 `.env` 中配置以开启：
-
-```
-VEILRENDER_ENDPOINT=https://your-veilrender-instance
-VEILRENDER_TOKEN=your_token_here  # 可选
-```
-
-配置后，`veilrender` 会自动插入到 fallback 链中 `cdp` 之前的位置。
+- 容器以非特权用户 `appuser`（uid 10001）运行；容器边界就是沙箱。
+- Compose 服务默认使用 `--profile=remote`，禁用服务器本地文件系统、Shell
+  和定时任务工具。`file_ops`、`bash` 等本地工具需要退出该 profile。
+- 保持 `--admin` 为显式开启，只读挂载管理令牌，并避免把
+  `API_BEARER_TOKEN` 复用为管理面板运维令牌。
 
 ## 许可证
 

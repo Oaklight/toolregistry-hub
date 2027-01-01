@@ -1,74 +1,24 @@
 services:
   gateway:
-    image: caddy:2-alpine
+    image: oaklight/toolregistry-hub-server:${IMAGE_TAG:-latest}
     ports:
-      - "${GATEWAY_PORT:-8080}:8080"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-    depends_on:
-      - openapi
-      - mcp-streamable-http
-      - mcp-sse
-    restart: unless-stopped
-
-  openapi:
-    image: oaklight/toolregistry-hub-server:${IMAGE_TAG:-latest}
-    expose:
-      - "8000"
-      - "8001"
+      - "${GATEWAY_PORT:-8000}:8000"
     env_file:
       - .env
     volumes:
       # - ./tools.jsonc:/app/tools.jsonc:ro  # optional: override default tool list
+      # - ./admin-token:/config/admin-token:ro  # optional: operator token for /admin
+    # The gateway serves OpenAPI (/openapi), MCP streamable HTTP (/mcp),
+    # legacy SSE (/sse) and the opt-in admin panel (/admin) on one port.
+    # Enable the admin panel by adding:
+    #   --admin --admin-token-file /config/admin-token
+    # and pass --config /config/tools.jsonc to use a mounted config volume.
     command:
       [
         "toolregistry-hub",
-        "openapi",
+        "gateway",
         "--host=0.0.0.0",
         "--port=8000",
-        "--admin-port=8001",
-        "--profile=remote",
-      ]
-    restart: unless-stopped
-
-  mcp-streamable-http:
-    image: oaklight/toolregistry-hub-server:${IMAGE_TAG:-latest}
-    expose:
-      - "8000"
-      - "8001"
-    env_file:
-      - .env
-    volumes:
-      # - ./tools.jsonc:/app/tools.jsonc:ro  # optional: override default tool list
-    command:
-      [
-        "toolregistry-hub",
-        "mcp",
-        "--transport=streamable-http",
-        "--host=0.0.0.0",
-        "--port=8000",
-        "--admin-port=8001",
-        "--profile=remote",
-      ]
-    restart: unless-stopped
-
-  mcp-sse:
-    image: oaklight/toolregistry-hub-server:${IMAGE_TAG:-latest}
-    expose:
-      - "8000"
-      - "8001"
-    env_file:
-      - .env
-    volumes:
-      # - ./tools.jsonc:/app/tools.jsonc:ro  # optional: override default tool list
-    command:
-      [
-        "toolregistry-hub",
-        "mcp",
-        "--transport=sse",
-        "--host=0.0.0.0",
-        "--port=8000",
-        "--admin-port=8001",
         "--profile=remote",
       ]
     restart: unless-stopped
