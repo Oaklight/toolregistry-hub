@@ -94,11 +94,27 @@ class TestMetadata:
         assert by_name["board-archive_project"].metadata.destructive_hint is True
         assert by_name["board-list_entries"].metadata.read_only_hint is True
 
-    def test_declarations_are_file_system_scoped(self):
+    def test_declarations_are_not_file_system_scoped(self):
+        """Board state is server-managed app data, not local filesystem access."""
         registry = build_registry(enable_discovery=False, enable_think=False)
         for tool in registry._tools.values():
             if tool.namespace == "board":
-                assert ToolTag.FILE_SYSTEM in tool.metadata.tags
+                assert ToolTag.FILE_SYSTEM not in tool.metadata.tags
+
+    def test_read_only_and_destructive_tags_are_kept(self):
+        registry = build_registry(enable_discovery=False, enable_think=False)
+        by_name = {
+            t.name: t for t in registry._tools.values() if t.namespace == "board"
+        }
+        for name in (
+            "board-list_projects",
+            "board-list_entries",
+            "board-view",
+            "board-get_entry",
+        ):
+            assert by_name[name].metadata.tags == {ToolTag.READ_ONLY}, name
+        for name in ("board-delete_entry", "board-archive_project"):
+            assert by_name[name].metadata.tags == {ToolTag.DESTRUCTIVE}, name
 
 
 class TestLazyConstruction:

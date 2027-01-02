@@ -189,7 +189,7 @@ class BoardTools:
     # ---- projects --------------------------------------------------------
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM},
+        tags=set(),
         read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=False,
@@ -223,7 +223,7 @@ class BoardTools:
         return cast(ProjectCreated, self._store.create_project(name, key))
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY},
+        tags={ToolTag.READ_ONLY},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,
@@ -260,7 +260,7 @@ class BoardTools:
         return "\n".join(lines)
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE},
+        tags={ToolTag.DESTRUCTIVE},
         read_only_hint=False,
         destructive_hint=True,
         idempotent_hint=True,
@@ -297,7 +297,7 @@ class BoardTools:
     # ---- entries ---------------------------------------------------------
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM},
+        tags=set(),
         read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=False,
@@ -355,7 +355,7 @@ class BoardTools:
         )
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY},
+        tags={ToolTag.READ_ONLY},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,
@@ -377,7 +377,7 @@ class BoardTools:
         return cast(EntryResult, self._store.get_entry(ref))
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM},
+        tags=set(),
         read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=True,
@@ -427,7 +427,7 @@ class BoardTools:
         )
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM},
+        tags=set(),
         read_only_hint=False,
         destructive_hint=False,
         idempotent_hint=True,
@@ -451,7 +451,7 @@ class BoardTools:
         return cast(EntryResult, self._store.update_status(ref, status))
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.DESTRUCTIVE},
+        tags={ToolTag.DESTRUCTIVE},
         read_only_hint=False,
         destructive_hint=True,
         idempotent_hint=True,
@@ -490,7 +490,7 @@ class BoardTools:
         return cast(EntryDeleted, self._store.delete_entry(ref))
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY},
+        tags={ToolTag.READ_ONLY},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,
@@ -520,7 +520,7 @@ class BoardTools:
         return _render_entries(entries)
 
     @tool_metadata(
-        tags={ToolTag.FILE_SYSTEM, ToolTag.READ_ONLY},
+        tags={ToolTag.READ_ONLY},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,

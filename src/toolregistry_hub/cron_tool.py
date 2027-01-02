@@ -219,7 +219,7 @@ class CronTool:
 
     @tool_metadata(
         defer=True,
-        tags={ToolTag.PRIVILEGED},
+        tags={ToolTag.READ_ONLY},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,
