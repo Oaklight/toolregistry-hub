@@ -71,6 +71,8 @@ author: Oaklight
 
 ### 修复
 
+- **启动器：分离 hub 警告覆盖所有 `local-hub` 带值选项**（#272）：启动器现在从已安装的服务器 CLI 解析器派生带值选项集合，不再维护手写表。此前缺少 `--regex-budget`、`--openapi-path`、`--mcp-path`、`--sse-path`、`--admin-path`、`--admin-token`、`--admin-token-file`、`--tools-list-ttl-ms`、`--tools-list-cache-scope` 以及服务器 0.13 的连接选项，导致 `local-hub --admin-token ensure` 把 `ensure` 读成动作而不打印提示警告。这是警告/可见性修复；hub 的启动行为不变。
+- **发布：Docker 镜像从已发布的 wheel 产物构建**（#273）：发布工作流现在把 `dist` 产物传给可复用的 Docker 工作流，后者通过 `LOCAL_WHEEL` 安装本次构建的精确 wheel，不再依赖 PyPI CDN 传播时序。test-release 工作流也改用本地 wheel。手动 Docker 工作流仍从 PyPI 安装，但其等待步骤改为用 `pip download` 验证精确版本，而不是 grep simple 索引。
 - **工具标签与提示元数据审计**：`file_ops-read` 现在标记为 `read_only` + `file_system`，不再带 `destructive`，与其 `readOnlyHint` 一致；`file_ops-write` 声明 `idempotentHint: false`，因为追加模式不是幂等的；`cron-list` 只带 `read_only`（去掉 `privileged`）；`academics-list_engines` 与 `web-list_engines` 只带 `read_only`（去掉 `network`，因为它们只是本地自省）；`bash-execute` 声明 `locality="local"` 并使用 bashtool 的搜索提示。看板工具属于服务端管理的应用状态，因此去掉 `file_system`，保留每个方法的 `read_only` 或 `destructive` 标签。随包发布的 `tools.yaml` 不再声明命名空间级 `tags`，它此前会覆盖每个方法的标签（例如抹掉看板读取工具的 `read_only`，并让 `file_ops-read` 带有 `destructive`）。行为变化：在 `--profile remote` 下，`cron-list` 与只读 `board-*` 工具现在可用，而 `board-delete_entry` 与 `board-archive_project` 仍然禁用；`--profile local` 仍会禁用网络工具。
 
 ## [0.13.0] - 2026-11-10
