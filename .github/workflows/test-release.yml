@@ -50,7 +50,9 @@ jobs:
     uses: ./.github/workflows/docker.yml
     with:
       tag: ${{ inputs.version }}
+      ref: ${{ github.sha }}
       testpypi: true
+      use_local_wheel: true
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

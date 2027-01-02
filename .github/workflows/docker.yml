@@ -12,6 +12,16 @@ on:
         required: false
         type: boolean
         default: false
+      use_local_wheel:
+        description: "Install the wheel from the caller's dist artifact instead of PyPI"
+        required: false
+        type: boolean
+        default: false
+      ref:
+        description: "Git ref to build (defaults to the caller's ref)"
+        required: false
+        type: string
+        default: ""
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -28,15 +38,23 @@ on:
         required: false
         type: boolean
         default: false
+      ref:
+        description: "Git ref to build (defaults to the selected branch)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build-push:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Extract version
         id: meta
@@ -48,30 +66,44 @@ jobs:
       - name: Ensure dist/ exists
         run: mkdir -p dist
 
+      - name: Download dist artifact
+        if: ${{ inputs.use_local_wheel }}
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
       - name: Wait for PyPI availability
+        if: ${{ !inputs.use_local_wheel }}
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           if [ "${{ inputs.testpypi }}" = "true" ]; then
-            SIMPLE_URL="https://test.pypi.org/simple/toolregistry-hub/"
+            INDEX_ARGS=(--index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/)
             LABEL="Test PyPI"
           else
-            SIMPLE_URL="https://pypi.org/simple/toolregistry-hub/"
+            INDEX_ARGS=(--index-url https://pypi.org/simple/)
             LABEL="PyPI"
           fi
-          # Poll the simple index, not the JSON API: pip resolves against
-          # /simple/, and its CDN cache can lag the JSON endpoint by more
-          # than a minute.  Release 0.11.0 failed here because the JSON API
-          # answered 200 while pip still saw only 0.10.0.
+          # Verify the exact version through pip itself, not a simple-index
+          # substring: pip resolves the version against the index it installs
+          # from, and CDN edges can still serve a stale index after PyPI has
+          # published the release.
           echo "Waiting for toolregistry-hub==$VERSION on $LABEL..."
           for i in $(seq 1 30); do
-            if curl -fsS "$SIMPLE_URL" | grep -q "toolregistry_hub-${VERSION}-"; then
-              echo "Found on $LABEL (attempt $i)"
+            TMP_DIR="$(mktemp -d)"
+            if python3 -m pip download --no-deps --no-cache-dir \
+              --disable-pip-version-check --dest "$TMP_DIR" \
+              "${INDEX_ARGS[@]}" "toolregistry-hub==$VERSION"
+            then
+              echo "Resolved on $LABEL (attempt $i)"
+              rm -rf "$TMP_DIR"
               exit 0
             fi
+            rm -rf "$TMP_DIR"
             echo "  Attempt $i/30: waiting 20s..."
             sleep 20
           done
-          echo "::error::toolregistry_hub-${VERSION} not on $LABEL after 10 minutes"
+          echo "::error::toolregistry-hub==$VERSION not installable from $LABEL after 10 minutes"
           exit 1
 
       - uses: docker/setup-qemu-action@v3
@@ -97,16 +129,31 @@ jobs:
 
       - name: Prepare build args
         id: build-args
+        env:
+          USE_LOCAL_WHEEL: ${{ inputs.use_local_wheel }}
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
-          ARGS="PACKAGE_VERSION=${VERSION}"
-          if [ "${{ inputs.testpypi }}" = "true" ]; then
-            ARGS="${ARGS}
-          EXTRA_INDEX_URL=https://test.pypi.org/simple/"
+          EXTRA_ARG=""
+          if [ "$USE_LOCAL_WHEEL" = "true" ]; then
+            shopt -s nullglob
+            wheels=(dist/toolregistry_hub-"${VERSION}"-*.whl)
+            if [ "${#wheels[@]}" -ne 1 ]; then
+              echo "::error::expected one wheel for ${VERSION} in dist/, found ${#wheels[@]}"
+              ls -la dist || true
+              exit 1
+            fi
+            WHEEL="$(basename "${wheels[0]}")"
+            echo "Using local wheel: ${WHEEL}"
+            EXTRA_ARG="LOCAL_WHEEL=${WHEEL}"
+          elif [ "${{ inputs.testpypi }}" = "true" ]; then
+            EXTRA_ARG="EXTRA_INDEX_URL=https://test.pypi.org/simple/"
           fi
-          echo "args<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$ARGS" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
+          {
+            echo "args<<EOF"
+            echo "PACKAGE_VERSION=${VERSION}"
+            [ -z "$EXTRA_ARG" ] || echo "$EXTRA_ARG"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@v6
