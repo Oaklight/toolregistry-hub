@@ -50,7 +50,10 @@ filewright = [
     "filewright>=0.13.0",
 ]
 polyseek = [
-    "polyseek>=0.16.1",
+    "polyseek>=0.17.0",
+]
+academics = [
+    "polyseek>=0.17.0",
 ]
 dev = [
     "ty==0.0.54",
@@ -80,6 +83,7 @@ server_core = [
     "toolregistry-hub[bashtool]",
     "toolregistry-hub[filewright]",
     "toolregistry-hub[polyseek]",
+    "toolregistry-hub[academics]",
 ]
 server_openapi = [
     "toolregistry-hub[server_core]",

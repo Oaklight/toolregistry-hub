@@ -22,13 +22,6 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
-from .academics import (
-    AcademicSearch,
-    AcademicSearchBackendError,
-    ArxivSearch,
-    OpenAlexSearch,
-    PaperResult,
-)
 from .board import BoardStore, BoardTools
 from .calculator import BaseCalculator, Calculator
 from .cron_tool import CronTool
@@ -44,7 +37,12 @@ if TYPE_CHECKING:
     from bashtool import BashTool
     from filewright import FileOps
     from polyseek import (
+        AcademicSearch,
+        AcademicSearchBackendError,
+        ArxivSearch,
         BraveSearch,
+        OpenAlexSearch,
+        PaperResult,
         SearchResult,
         SearXNGSearch,
         SerperSearch,
@@ -56,6 +54,15 @@ if TYPE_CHECKING:
 _OPTIONAL_EXPORTS: dict[str, tuple[str, str, str]] = {
     "BashTool": (".bash_tool", "BashTool", "bashtool"),
     "FileOps": (".file_ops", "FileOps", "filewright"),
+    "AcademicSearch": (".academics", "AcademicSearch", "polyseek"),
+    "AcademicSearchBackendError": (
+        ".academics",
+        "AcademicSearchBackendError",
+        "polyseek",
+    ),
+    "ArxivSearch": (".academics", "ArxivSearch", "polyseek"),
+    "OpenAlexSearch": (".academics", "OpenAlexSearch", "polyseek"),
+    "PaperResult": (".academics", "PaperResult", "polyseek"),
     "BraveSearch": ("polyseek", "BraveSearch", "polyseek"),
     "SearchResult": ("polyseek", "SearchResult", "polyseek"),
     "SearXNGSearch": ("polyseek", "SearXNGSearch", "polyseek"),
@@ -103,7 +110,8 @@ def __getattr__(name: str) -> Any:
 
     The bare ``toolregistry-hub`` install does not include ``bashtool`` or
     ``polyseek``; keeping these imports lazy keeps ``import toolregistry_hub``
-    working without the optional extras.
+    working without the optional extras.  The academic search exports are
+    re-exported from ``polyseek`` as well.
     """
     target = _OPTIONAL_EXPORTS.get(name)
     if target is None:
