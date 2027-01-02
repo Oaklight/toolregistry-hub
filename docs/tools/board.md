@@ -49,6 +49,8 @@ author: Oaklight
 
 所有工具都是延迟工具：用 `discover_tools` 发现，用 `call_deferred` 调用。
 
+看板数据库是服务端管理的应用状态，不属于本地文件系统访问：看板工具不带 `file_system` 标签，因此在 `--profile remote` 下只读看板工具仍然可用；破坏性看板工具带有 `destructive` 标签，仍会被该 profile 禁用。
+
 | 工具 | 用途 |
 | --- | --- |
 | `board-create_project` | 新建项目（`name`，可选 `key`） |

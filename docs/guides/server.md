@@ -105,12 +105,12 @@ toolregistry-hub openapi --config path/to/tools.jsonc
 
 | 配置文件 | 效果                                     |
 | -------- | ---------------------------------------- |
-| `remote` | 禁用本地文件系统/Shell/定时任务工具       |
-| `local`  | 仅保留本地工具；禁用网络工具             |
+| `remote` | 禁用带有 `file_system`、`destructive` 或 `privileged` 标签的工具：本地文件系统与 Shell 访问，以及破坏性/特权操作。服务端管理的只读工具（如看板的读取工具）仍可用。 |
+| `local`  | 禁用带有 `network` 标签的工具；保留本机工具。 |
 | *(无)*   | 注册所有工具（默认）                     |
 
 ```bash
-# 远程部署 — 禁用文件系统和 Shell 访问
+# 远程部署 — 禁用服务器本地文件系统和 Shell 访问
 toolregistry-hub openapi --profile remote
 
 # 仅本地 — 禁用网络搜索和抓取

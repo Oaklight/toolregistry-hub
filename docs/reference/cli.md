@@ -219,6 +219,6 @@ MCP 服务器后来才 advertise 工具，需要显式修改 source 声明（或
 
 | Profile | 效果 |
 |---------|------|
-| `remote` | 禁用服务器本地文件系统/Shell/定时任务工具 |
-| `local` | 仅保留本机工具；禁用网络工具 |
+| `remote` | 禁用带有 `file_system`、`destructive` 或 `privileged` 标签的工具：服务器本地文件系统与 Shell 访问，以及破坏性/特权操作。服务端管理的只读工具（如看板的读取工具）仍可用。 |
+| `local` | 禁用带有 `network` 标签的工具；保留本机工具。 |
 | *(无)* | 所有工具均注册（默认） |

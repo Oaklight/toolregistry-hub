@@ -32,6 +32,10 @@ author: Oaklight
 - **内嵌的 `bashtool` / `polyseek` 源码与 shim**：移除 `.gitmodules`、`src/toolregistry_hub/bashtool/_core`、`src/toolregistry_hub/polyseek/_core`、`toolregistry_hub.bashtool` 与 `toolregistry_hub.polyseek` 挂载包、MANIFEST/package-data/CI 中的 submodule 处理，以及重复的 `tests/polyseek` 测试套件。请直接使用 `bashtool` 与 `polyseek`；Hub 保留 `toolregistry_hub.bash_tool` 与 `toolregistry_hub.polyseek_tool` 用于工具注册。
 - **`todolist-update`** 与 `TodoList` 工具类：由 `board` 命名空间取代。旧工具不保存任何状态，每次调用都会覆盖整张列表。依赖 `todolist-update` 的提示词与客户端属于破坏性变更；状态词汇仍作为输入别名保留（`planned` → `todo`、`pending` → `in_progress`、`completed` → `done`、`canceled` → `cancelled`）。
 
+### 修复
+
+- **工具标签与提示元数据审计**：`file_ops-read` 现在标记为 `read_only` + `file_system`，不再带 `destructive`，与其 `readOnlyHint` 一致；`file_ops-write` 声明 `idempotentHint: false`，因为追加模式不是幂等的；`cron-list` 只带 `read_only`（去掉 `privileged`）；`academics-list_engines` 与 `web-list_engines` 只带 `read_only`（去掉 `network`，因为它们只是本地自省）；`bash-execute` 声明 `locality="local"` 并使用 bashtool 的搜索提示。看板工具属于服务端管理的应用状态，因此去掉 `file_system`，保留每个方法的 `read_only` 或 `destructive` 标签。随包发布的 `tools.yaml` 不再声明命名空间级 `tags`，它此前会覆盖每个方法的标签（例如抹掉看板读取工具的 `read_only`，并让 `file_ops-read` 带有 `destructive`）。行为变化：在 `--profile remote` 下，`cron-list` 与只读 `board-*` 工具现在可用，而 `board-delete_entry` 与 `board-archive_project` 仍然禁用；`--profile local` 仍会禁用网络工具。
+
 ## [0.13.0] - 2026-11-10
 
 ### 变更

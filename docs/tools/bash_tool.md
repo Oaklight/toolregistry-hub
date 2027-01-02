@@ -109,6 +109,11 @@ POST /tools/bash/execute
 | `timeout` | `integer` | 否 | `120` | 超时秒数 |
 | `cwd` | `string` | 否 | `null` | 工作目录 |
 
+在 Hub 预设中，`bash-execute` 声明 `locality="local"` 与搜索提示
+`shell bash terminal command line pipeline script python heredoc process
+execute background job`，与 bashtool 独立服务端一致，使发现与 admin 过滤
+行为相同。
+
 ## API 参考
 
 ::: toolregistry_hub.bash_tool.BashTool
