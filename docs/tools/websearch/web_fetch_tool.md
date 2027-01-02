@@ -8,6 +8,17 @@ author: Oaklight
 
 # Web Fetch Tool
 
+!!! note "Provided by polyfetch"
+    The fetch implementation lives in the standalone
+    [`polyfetch`](https://github.com/Oaklight/polyfetch) package
+    (`polyfetch>=0.1.0`). Install it with `pip install toolregistry-hub[fetch]`
+    (included in `toolregistry-hub[server]`). The bare install imports without
+    it and `from toolregistry_hub import Fetch` raises an `ImportError` naming
+    the extra. The Hub keeps the `web-fetch_content` tool name, signature,
+    output schema and metadata, and re-exports `Fetch` and `FetchError`; the
+    standalone package also offers `fetch()` formats and `list_formats`, which
+    the Hub does not register as extra tools.
+
 The Web Fetch tool provides intelligent webpage content extraction from URLs. It uses a multi-stage strategy chain - Cloudflare Content Negotiation, Readability extraction, zerodep soup parsing, VeilRender remote browser, CDP Browser Rendering, and Jina Reader API - with **content quality evaluation** and **smart fallback** to extract clean, readable content from webpages while handling various website structures and formats, including JavaScript-heavy Single Page Applications (SPAs).
 
 ## Overview
@@ -22,7 +33,7 @@ The Fetch class offers robust webpage content extraction:
 - **Content Quality Evaluation**: Detects SPA shell pages and insufficient content, triggering automatic fallback
 - **Smart Fallback with Low-Quality Recovery**: If Jina Reader also fails, returns local low-quality content as a last resort (better than nothing)
 - **Content Cleaning**: Removes navigation, ads, and unnecessary elements
-- **User Agent Rotation**: Uses realistic browser user agents via vendored zerodep useragent module
+- **User Agent Rotation**: Uses realistic browser user agents via the user agent helper vendored in polyfetch
 - **Timeout Handling**: Configurable timeouts (default: 30s) and proxy support
 - **Error Resilience**: Graceful handling of network errors and inaccessible content
 

@@ -22,6 +22,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Web fetch now comes from `polyfetch`**: the embedded `Fetch`
+  implementation is removed and `toolregistry_hub.fetch` is a thin boundary
+  wrapper over `polyfetch.Fetch`. The `web-fetch_content` tool name,
+  signature (`url`, `timeout`, `proxy`, `strategy`), result schema, options
+  (Jina API keys, CDP and VeilRender settings, URL cache, outbound policy,
+  response-size cap) and metadata (tags, hints, title, output schema,
+  `locality="remote"`) are unchanged. A new `fetch` extra depends on
+  `polyfetch>=0.1.0`, `server_core` includes `toolregistry-hub[fetch]`, and
+  `Fetch`/`FetchError` load lazily so the bare install still imports without
+  `polyfetch`. The Hub no longer registers `polyfetch`'s extra `web-fetch` or
+  `web-list_formats` tools: the preset keeps only `web-fetch_content`.
 - **Academic search now lives in `polyseek`**: `toolregistry_hub.academics` is
   now a thin wrapper re-exporting `AcademicSearch`, `ArxivSearch`,
   `OpenAlexSearch`, `PaperResult` and `AcademicSearchBackendError` from
@@ -54,6 +65,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Removed
 
+- **Unused vendored fetch modules**: `_vendor/cdp.py`, `_vendor/websocket.py`,
+  `_vendor/readability.py`, `_vendor/soup.py` and `_vendor/useragent.py` are
+  removed from the Hub and from `_vendor/zerodep.lock.json`; `httpclient`,
+  `structlog` and `scheduler` remain for weather/version checks, logging and
+  cron scheduling.
 - **Embedded `bashtool` / `polyseek` sources and shims**: `.gitmodules`, `src/toolregistry_hub/bashtool/_core`, `src/toolregistry_hub/polyseek/_core`, the `toolregistry_hub.bashtool` and `toolregistry_hub.polyseek` mount packages, the MANIFEST/package-data/CI submodule handling, and the duplicated `tests/polyseek` suite are removed. Use `bashtool` and `polyseek` directly; the Hub keeps `toolregistry_hub.bash_tool` and `toolregistry_hub.polyseek_tool` for tool registration.
 - **`todolist-update`** and the `TodoList` tool class: superseded by the `board` namespace. The old tool kept nothing and overwrote the whole list on every call. This is a breaking change for prompts and clients that call `todolist-update`; the status vocabulary is preserved as input aliases (`planned` → `todo`, `pending` → `in_progress`, `completed` → `done`, `canceled` → `cancelled`).
 

@@ -46,14 +46,16 @@ Several tools come from separately released packages and are optional extras:
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool (bashtool>=0.4.0)
 pip install toolregistry-hub[filewright]   # FileOps (filewright>=0.13.0)
+pip install toolregistry-hub[fetch]        # Fetch (polyfetch>=0.1.0)
 pip install toolregistry-hub[polyseek]     # WebSearch and engines (polyseek>=0.17.0)
 pip install toolregistry-hub[academics]    # AcademicSearch and engines (polyseek>=0.17.0)
 ```
 
 `polyseek` owns both web search and academic search; the `academics` extra is
-an alias for the same dependency. The bare `toolregistry-hub` install imports
-without these packages; accessing `BashTool`, `FileOps` or a
-search/academic-search class then raises an `ImportError` naming the extra.
+an alias for the same dependency. `polyfetch` owns web fetch. The bare
+`toolregistry-hub` install imports without these packages; accessing
+`BashTool`, `FileOps`, `Fetch` or a search/academic-search class then raises
+an `ImportError` naming the extra.
 
 ## Docker
 
