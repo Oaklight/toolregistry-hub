@@ -127,17 +127,39 @@ def _json_byte_length(value: object) -> int:
     return len(text.encode("utf-8"))
 
 
-def _cut_utf8(text: str, cap: int) -> str:
-    raw = text.encode("utf-8")
-    if len(raw) <= cap:
-        return text
-    cut = raw[: max(cap, 0)]
-    while cut:
-        try:
-            return cut.decode("utf-8")
-        except UnicodeDecodeError:
-            cut = cut[:-1]
-    return ""
+def _grep_row(row: GrepMatch, content: str) -> GrepMatch:
+    """Return a copy of *row* with *content* replaced."""
+    return GrepMatch(
+        file=row["file"],
+        line_number=row["line_number"],
+        content=content,
+    )
+
+
+def _fit_row_content(row: GrepMatch, max_bytes: int) -> GrepMatch | None:
+    """Return the longest content prefix of *row* that fits *max_bytes*.
+
+    The length is measured on the compact JSON encoding, so characters that
+    JSON escapes (quotes, backslashes, control characters) are counted at
+    their encoded size rather than their raw UTF-8 size.
+    """
+    content = row.get("content", "")
+    if not content:
+        return None
+    row_budget = max_bytes - _MIN_JSON_ARRAY_BYTES
+    if _json_byte_length(_grep_row(row, "")) > row_budget:
+        return None
+    low, high = 1, len(content)
+    best: GrepMatch | None = None
+    while low <= high:
+        mid = (low + high) // 2
+        candidate = _grep_row(row, content[:mid])
+        if _json_byte_length(candidate) <= row_budget:
+            best = candidate
+            low = mid + 1
+        else:
+            high = mid - 1
+    return best
 
 
 def _fit_grep_rows(
@@ -160,22 +182,10 @@ def _fit_grep_rows(
             continue
         truncated = True
         if not kept:
-            skeleton = dict(row)
-            skeleton["content"] = ""
-            budget = max_bytes - _MIN_JSON_ARRAY_BYTES - _json_byte_length(skeleton)
-            content = row.get("content", "")
-            if budget > 0 and content:
-                trimmed = _cut_utf8(content, budget)
-                if trimmed:
-                    candidate = GrepMatch(
-                        file=row["file"],
-                        line_number=row["line_number"],
-                        content=trimmed,
-                    )
-                    row_size = _json_byte_length(dict(candidate))
-                    if _MIN_JSON_ARRAY_BYTES + row_size <= max_bytes:
-                        kept.append(candidate)
-                        used = _MIN_JSON_ARRAY_BYTES + row_size
+            candidate = _fit_row_content(row, max_bytes)
+            if candidate is not None:
+                kept.append(candidate)
+                used = _MIN_JSON_ARRAY_BYTES + _json_byte_length(candidate)
         break
     return kept, truncated, used
 
@@ -243,6 +253,8 @@ def _build_grep_page(
     raw_page = list(results[offset : offset + limit])
     has_more = len(results) > offset + len(raw_page)
     kept, truncated_bytes, byte_length = _fit_grep_rows(raw_page, max_bytes)
+    if truncated_bytes and raw_page and not kept:
+        raise ValueError(f"max_bytes={max_bytes} is too small to fit the first match")
     if truncated_bytes:
         if kept:
             has_more = has_more or len(raw_page) > len(kept)
@@ -387,7 +399,8 @@ class FileSearch:
         Raises:
             FileNotFoundError: If *path* does not exist.
             re.error: If *pattern* is not a valid regex.
-            ValueError: If offset/limit/max_bytes is invalid.
+            ValueError: If offset/limit/max_bytes is invalid, or max_bytes is
+                too small to fit the first match.
         """
         offset, effective_limit, max_bytes = _resolve_grep_paging(
             offset, limit, max_results, max_bytes

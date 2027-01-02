@@ -96,6 +96,16 @@ class TestFileReaderPaging:
         result = FileReader.read(text_file, max_bytes=5)
         assert len(result.encode("utf-8")) <= 5
 
+    def test_max_bytes_with_no_fitting_line_does_not_repeat_offset(
+        self, tmp_path, monkeypatch
+    ):
+        monkeypatch.chdir(tmp_path)
+        Path("f.txt").write_text("aaaa\n" * 5)
+        result = FileReader.read("f.txt", offset=1, max_bytes=55)
+        assert len(result.encode("utf-8")) <= 55
+        assert "lines none of 5" in result
+        assert "use offset=1" not in result
+
     @pytest.mark.parametrize(
         ("kwargs", "match"),
         [
@@ -181,6 +191,18 @@ class TestFileSearchGrepPaging:
         assert len(page[0]["content"]) < 506
         assert page.byte_length <= 100
         assert page.truncated_bytes is True
+
+    def test_max_bytes_counts_json_escapes_when_trimming(self, tmp_path):
+        (tmp_path / "esc.txt").write_text("needle " + "\\" * 100 + "\n")
+        page = FileSearch.grep("needle", path=str(tmp_path / "esc.txt"), max_bytes=100)
+        assert len(page) == 1
+        assert page.byte_length <= 100
+        assert page.truncated_bytes is True
+        assert page[0]["content"]
+
+    def test_max_bytes_too_small_for_a_match_raises(self, match_tree):
+        with pytest.raises(ValueError, match="too small"):
+            FileSearch.grep("needle", path=str(match_tree), max_bytes=20)
 
     def test_metadata_dict(self, match_tree):
         page = FileSearch.grep("needle", path=str(match_tree), offset=1, limit=2)
