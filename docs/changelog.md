@@ -32,6 +32,17 @@ author: Oaklight
   `academics` extra（依赖 `polyseek>=0.17.0`），`polyseek` extra 下限提升到
   0.17.0，`server_core` 包含 `toolregistry-hub[academics]`，学术导出改为按需
   加载，因此裸安装无需 `polyseek` 也能导入。
+- **文件操作改由 `filewright` 提供**：移除内嵌的 `FileOps` 实现，
+  `toolregistry_hub.file_ops` 现在包装 `filewright.FileOps`，通过新增的
+  `filewright` extra 安装（`filewright>=0.13.0`，已包含在 `server_core` 中）。
+  Hub 在边界处附加标签、执行提示与输出 schema；`file_ops-read`/`edit`/`write`
+  的名称、签名、schema 与提示保持不变，其余 `filewright.FileOps` 方法在同一
+  命名空间下新增 `file_ops-apply_patch`、`file_ops-stat`、
+  `file_ops-read_chunk`、`file_ops-write_chunk`、`file_ops-copy`、
+  `file_ops-move` 与 `file_ops-delete`（其中六个分块、元数据与管理工具延迟
+  加载，且所有工具都带 `file_system` 标签，因此 `--profile remote` 仍会禁用
+  整个命名空间）。`FileOps` 改为惰性加载，裸安装缺少该 extra 时抛出指明
+  extra 的 `ImportError`。
 - **升级到 toolregistry-server 0.13 与 toolregistry 0.24**：依赖下限改为 `toolregistry-server>=0.13.0` 与 `toolregistry>=0.24.0`（含 `server_core`、`server_openapi` 与 `server_mcp` extras）。启动器使用服务器的 gateway 与 CLI；已弃用的核心导入路径（`toolregistry.netpolicy`、`toolregistry.parameter_models`）替换为规范模块。
 - **网关管理面板取代 `--admin-port`**：移除了 Hub 专属的 `--admin-port` 参数和 `HubApp` 的管理面板启动逻辑。管理面板现在是网关前端：在 `openapi`、HTTP `mcp` 传输或 `gateway` 上传入 `--admin --admin-token-file PATH`（或 `--admin-token TOKEN`），面板在同一端口的 `/admin` 提供。带 Kanban 标签页的独立 `toolregistry-hub admin` 命令保持不变。依赖 `--admin-port` 的命令属于破坏性变更。
 - **Docker 镜像基于 `oaklight/toolregistry-server:0.13.0`**：镜像改为基于服务器基镜像构建，默认命令为 `toolregistry-hub gateway --host=0.0.0.0 --port=8000`。Compose 只运行一个 `gateway` 服务，不再使用 Caddy 加三个后端的服务栈；`docker/Caddyfile` 已删除。网关在同一端口提供 `/openapi`、`/mcp`、`/sse` 与可选的 `/admin`。破坏性变更：旧 Compose 服务名与独立管理端口不再存在。

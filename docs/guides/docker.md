@@ -10,8 +10,8 @@ author: Oaklight
 
 预构建的 Docker 镜像基于
 [`oaklight/toolregistry-server`](https://hub.docker.com/r/oaklight/toolregistry-server)
-构建，并安装带 `server` extra 的 Hub（包含 `bashtool` 与 `polyseek` 工具包；
-`polyseek` 同时提供网络搜索与学术搜索）。
+构建，并安装带 `server` extra 的 Hub（包含 `bashtool`、`filewright` 与
+`polyseek` 工具包；`polyseek` 同时提供网络搜索与学术搜索）。
 单个网关进程在端口 8000 上同时提供 OpenAPI、MCP streamable HTTP、MCP SSE
 以及可选的管理面板。
 

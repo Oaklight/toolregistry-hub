@@ -19,9 +19,10 @@ ToolRegistry Hub 首先是一个 **Python 库**。每个工具都可以直接在
     | **延迟** | 直接函数调用 | HTTP / stdio 往返 |
     | **依赖** | 极少（主要是标准库） | FastAPI、uvicorn 或 MCP SDK |
 
-`BashTool` 由可选 extra `bashtool` 提供；`WebSearch`、各网络搜索引擎、
-`AcademicSearch` 与各学术引擎由可选 extra `polyseek` 提供
-（也可使用 `academics` extra）。请安装 `toolregistry-hub[bashtool]` 与
+`BashTool` 由可选 extra `bashtool` 提供；`FileOps` 由可选 extra `filewright`
+提供；`WebSearch`、各网络搜索引擎、`AcademicSearch` 与各学术引擎由可选
+extra `polyseek` 提供（也可使用 `academics` extra）。请安装
+`toolregistry-hub[bashtool]`、`toolregistry-hub[filewright]` 与
 `toolregistry-hub[polyseek]`（全部包含在 `toolregistry-hub[server]` 中）。
 裸安装无需它们即可导入；`toolregistry_hub.academics` 导入路径保留为
 `polyseek` 的薄再导出。

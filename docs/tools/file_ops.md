@@ -2,11 +2,34 @@
 
 文件操作工具提供安全、原子的文件读/编辑/写接口，通过基于摘要（digest）的版本证明防止覆盖竞争和符号链接注入攻击。
 
-> **注意：** `FileOps` 是向后兼容的入口。推荐用于读取和搜索的类分别是 `FileReader` 和 `FileSearch`。`FileOps` 现在只暴露一套精简的 Claude Code 风格 API — `read` / `edit` / `write` — 并仅保留这三个方法所需的辅助函数。
+!!! note "可选 extra"
+    实现位于独立发布的 [`filewright`](https://github.com/Oaklight/filewright) 包
+    （`filewright>=0.13.0`）。请通过
+    `pip install toolregistry-hub[filewright]` 安装（`toolregistry-hub[server]`
+    已包含）。Hub 保留 `file_ops-*` 工具名，在边界处附加标签、执行提示与输出
+    schema，并惰性再导出 `FileOps`，因此裸安装无需该 extra 即可导入。
 
-## 类概览
+## 工具概览
 
-- `FileOps` — 提供带安全语义的读/编辑/写文件操作，专为 LLM 代理集成设计
+所有工具都注册在 `file_ops` 命名空间下。原有的 `file_ops-read`、
+`file_ops-edit` 与 `file_ops-write` 名称和签名保持不变；其余
+`filewright.FileOps` 方法新增了批量补丁、分块传输、元数据与文件管理工具。
+
+| 工具 | 描述 | 标签 / 提示 | 延迟加载 |
+|------|------|-------------|----------|
+| `file_ops-read` | 读取文本内容，返回 digest，支持行窗口 | `read_only`、`file_system`；只读、非破坏、幂等、本地 | 否 |
+| `file_ops-edit` | 精确替换文本，或用行号消歧 | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 否 |
+| `file_ops-write` | 新建、覆盖或追加文本 | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 否 |
+| `file_ops-apply_patch` | 批量执行 add/update/delete/move 编辑 | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 否 |
+| `file_ops-stat` | 返回路径大小、mtime、SHA-256 及文件/目录标志 | `read_only`、`file_system`；只读、非破坏、幂等、本地 | 是 |
+| `file_ops-read_chunk` | 按偏移读取原始字节，返回 base64 与 SHA-256 | `read_only`、`file_system`；只读、非破坏、幂等、本地 | 是 |
+| `file_ops-write_chunk` | 按偏移写入 base64 解码后的字节 | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 是 |
+| `file_ops-copy` | 复制文件（可选 `overwrite`） | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 是 |
+| `file_ops-move` | 移动或重命名文件或目录 | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 是 |
+| `file_ops-delete` | 永久删除路径（非空目录需 `recursive`） | `destructive`、`file_system`；非只读、破坏性、非幂等、本地 | 是 |
+
+在 `remote` profile 下，所有 `file_ops-*` 工具因带 `file_system` 标签而被禁用；
+`local` profile 保持启用。
 
 ## 安全语义
 
@@ -15,18 +38,22 @@
 - **对已有文件执行 `edit` 和 `write` 必须提供 digest。** digest 是文件原始字节的 SHA-256 值，由 `read` 返回。若文件在 `read` 和 `edit`/`write` 之间被修改，digest 不匹配则操作被拒绝，防止静默覆盖并发写入。
 - **新建文件的 `write` 不需要 digest**（文件不存在时 `digest=None` 合法）。
 - **`write(mode="append")` 保留原始文件的编码和 BOM。** 操作会先解码现有文件内容，以字符串形式拼接后按原编码重新编码，再原子写入。
+- **`apply_patch` 不是全有或全无的事务。** 每一项独立执行并报告自己的状态；请检查 `results` 中的每一项。
 
 ## API 参考
 
-### `FileOps.read(path)`
+### `FileOps.read(path, digest_only=False, offset=None, limit=None)`
 
 读取文件内容，并返回用于安全编辑/写入的元数据。
 
 **参数**
 
-| 参数 | 类型 | 描述 |
-|------|------|------|
-| `path` | `str` | 要读取的文件路径，允许符号链接。 |
+| 参数 | 类型 | 默认值 | 描述 |
+|------|------|--------|------|
+| `path` | `str` | — | 要读取的文件路径，允许符号链接。 |
+| `digest_only` | `bool` | `False` | 只返回元数据（`digest`、`is_symlink`、`real_path`），不返回 `content`。 |
+| `offset` | `int \| None` | `None` | 1-based 起始行；`content` 只包含请求的片段，`digest` 仍对应整个文件。 |
+| `limit` | `int \| None` | `None` | 从 `offset`（或第 1 行）起返回的最大行数。 |
 
 **返回值** `dict[str, str | bool]`
 
@@ -104,6 +131,45 @@ result = FileOps.edit(path, "baz", "qux", digest=result["digest"])
 
 - 对已有文件使用 `mode="append"` 时，会先按原始编码（含 BOM）解码文件，以字符串形式追加 `content`，然后重新编码写入。能正确保留 UTF-16 及带 BOM 的 UTF-8 文件。
 - 对不存在的文件使用 `mode="append"` 时，以纯 UTF-8（无 BOM）写入 `content`。
+
+---
+
+### `FileOps.apply_patch(edits)`
+
+一次调用应用多个文件编辑。它**不是**全有或全无的事务：每一项按顺序独立
+执行，失败项以 `error` 状态报告，不会回滚其他项。
+
+每个编辑字典包含 `path` 与 `action`（`add`、`update`、`delete`、`move`）；
+`add`/`update` 使用 `new_string`，`update` 使用 `old_string`，`move` 使用
+`move_path`，已有文件需要 `digest`。
+
+**返回值** 包含 `results` 列表的 `dict`；请检查每一项的 `status`。
+
+---
+
+### `FileOps.stat(path)` — 延迟加载
+
+返回 `path`、`size`、`mtime`、`sha256`、`is_file` 与 `is_dir`。
+
+### `FileOps.read_chunk(path, offset, length)` — 延迟加载
+
+从 `offset` 读取最多 `length` 个原始字节，返回 base64 数据及其 SHA-256。
+
+### `FileOps.write_chunk(path, offset, data_b64, sha256=None)` — 延迟加载
+
+在 `path` 的 `offset` 处写入 base64 解码后的字节（加锁并校验哈希）。
+
+### `FileOps.copy(src, dst, overwrite=False)` — 延迟加载
+
+把文件从 `src` 复制到 `dst`；目录会被拒绝。
+
+### `FileOps.move(src, dst, overwrite=False)` — 延迟加载
+
+移动或重命名文件或目录。
+
+### `FileOps.delete(path, recursive=False)` — 延迟加载
+
+永久删除文件或目录；非空目录需要 `recursive=True`。没有回收站，操作不可撤销。
 
 ---
 

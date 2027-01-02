@@ -15,7 +15,7 @@
 
 ## 文件管理
 
-- **[文件操作](file_ops.md)** - 文件内容操作（精确字符串替换）
+- **[文件操作](file_ops.md)** - 文件内容操作（读/编辑/写、批量补丁、分块传输、复制/移动/删除；可选 `filewright` extra）
 - **[文件读取](file_reader.md)** - 多格式文件读取（文本、Notebook、PDF）
 - **[文件搜索](file_search.md)** - 文件发现（glob、grep、tree）
 - **[路径信息](path_info.md)** - 统一的文件/目录元数据查询
