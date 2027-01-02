@@ -333,7 +333,7 @@ class BraveSearch(BaseSearch):
 print(BraveSearch._required_envs)  # ["BRAVE_API_KEY"]
 ```
 
-The central registry (`build_registry()`) checks these attributes during startup and automatically disables tools whose required environment variables are missing.
+The server's generic `unconfigured_tool_hook` checks these attributes during registration and automatically disables tools whose provider reports `_is_configured() == False` (with `Missing env: ...` when `_required_envs` is declared); `build_registry()` installs that hook through `apply_registry_config`.
 
 ### Applied Decorators
 
@@ -355,9 +355,9 @@ Build the hub tool registry with all tools registered and auto-disabled based on
 
 This function:
 
-1. Creates a new `ToolRegistry` instance named "hub"
-2. Registers all tool classes (both static-method and instance-method based)
-3. Checks `_required_envs` on each class and disables tools with missing environment variables
+1. Loads the config (explicit path, discovered file, or the packaged preset)
+2. Applies registry settings (`think_augment`, `tool_discovery`) and installs the server's generic `unconfigured_tool_hook` through `apply_registry_config`
+3. Registers the sources through the server's `SourceManager`; unconfigured providers are disabled automatically
 
 **Example:**
 

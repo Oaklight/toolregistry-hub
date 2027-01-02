@@ -19,7 +19,7 @@ streamable HTTP, MCP SSE and the opt-in admin panel on port 8000.
 
 The project includes several Docker-related files in the `docker/` directory:
 
-- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — Container definition built on `oaklight/toolregistry-server:0.13.0`
+- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — Container definition built on `oaklight/toolregistry-server:0.14.0`
 - [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — Docker Compose configuration with the single gateway service
 - [`compose.dev.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.dev.yaml) — Local build configuration
 - [`.env.sample`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/.env.sample) — Sample environment variables file
@@ -190,7 +190,7 @@ python -m build --wheel
 docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
 ```
 
-Use `--build-arg SERVER_VERSION=0.13.0` to choose the base server image,
+Use `--build-arg SERVER_VERSION=0.14.0` to choose the base server image,
 `PACKAGE_VERSION` to install a release from PyPI, or `LOCAL_WHEEL` to install
 a wheel from `dist/`.
 

@@ -23,6 +23,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Hub registry policy moved to core/server config (route B, hub #270)**: the
+  packaged preset `data/tools.yaml` now sets `think_augment: true` and
+  `tool_discovery: true`, and `toolregistry-server` 0.14.0 applies both fields
+  plus the generic `unconfigured_tool_hook` on every registry it builds. The
+  Hub's `HubApp` class and `configurable_hook` are removed; the launcher uses
+  the server `App` with the Hub identity, keeps the packaged preset
+  memory-only, and maps `--tool-discovery` / `--no-tool-discovery` and
+  `--think-augment` / `--no-think-augment` onto those config fields for the
+  current process. The flags are now tri-state overrides: when omitted, the
+  config file decides (the packaged preset keeps both enabled, so the default
+  invocation is unchanged; a custom config that omits the fields now follows
+  the server defaults, with `think_augment` off and `tool_discovery` unset).
+- **toolregistry-server 0.14 and toolregistry 0.25**: the dependency floor is
+  now `toolregistry-server>=0.14.0` and `toolregistry>=0.25.0,<1.0.0`
+  (including the `server_core`, `server_openapi` and `server_mcp` extras), and
+  the Docker base image moves to `oaklight/toolregistry-server:0.14.0`.
+
+### Changed
+
 - **Web fetch now comes from `polyfetch`**: the embedded `Fetch`
   implementation is removed and `toolregistry_hub.fetch` is a thin boundary
   wrapper over `polyfetch.Fetch`. The `web-fetch_content` tool name,
@@ -63,6 +82,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Gateway admin panel replaces `--admin-port`**: the Hub-only `--admin-port` flag and the `HubApp` admin startup are gone. The admin panel is the gateway frontend: pass `--admin --admin-token-file PATH` (or `--admin-token TOKEN`) to `openapi`, an HTTP `mcp` transport, or `gateway`; it is served at `/admin` on the same port. The standalone `toolregistry-hub admin` command with the Kanban tab is unchanged. This is a breaking change for commands that relied on `--admin-port`.
 - **Docker image on `oaklight/toolregistry-server:0.13.0`**: the image now builds on the server base image and the default command is `toolregistry-hub gateway --host=0.0.0.0 --port=8000`. Compose runs one `gateway` service instead of the Caddy plus three-backend stack; `docker/Caddyfile` is removed. The gateway serves `/openapi`, `/mcp`, `/sse` and the opt-in `/admin` on one port. Breaking: the old compose service names and the separate admin port are gone.
 - **`bashtool` and `polyseek` are optional extras**: the `bashtool` (`bashtool>=0.4.0`) and `polyseek` (`polyseek>=0.16.1`) extras replace the git-submodule embedding. The Hub imports the released top-level packages directly, attaches its `@tool_metadata` declarations at the boundary, and includes both extras in `server_core` (so `server`, `server_openapi` and `server_mcp` carry them). Bare `import toolregistry_hub` no longer needs either package; `BashTool` and the web-search exports load lazily and raise a clear `ImportError` when the extra is missing.
+
+### Removed
+
+- **`HubApp` and `configurable_hook`**: the Hub no longer defines its own
+  `toolregistry_server.App` subclass with registry policy or a provider-specific
+  post-register hook. Registry settings come from the preset/config through
+  `apply_registry_config`, and unconfigured tools are disabled by the server's
+  generic `unconfigured_tool_hook`; `toolregistry_hub.server.app` now only
+  exposes the Hub identity, the memory-only preset behaviour and the launcher
+  flag overrides through `HubServerApp` / `create_app`.
 
 ### Removed
 

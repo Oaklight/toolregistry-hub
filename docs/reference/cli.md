@@ -10,7 +10,8 @@ author: Oaklight
 
 `toolregistry-hub` is a launcher for `toolregistry-server`. It resolves the
 tool preset, translates the Hub command into the equivalent server command,
-and runs the server CLI with the Hub application object.
+and runs the server CLI with the server `App` carrying the Hub identity and
+launcher flag overrides.
 
 ## Synopsis
 
@@ -42,9 +43,9 @@ Hub-only options are accepted before or after the command.
   transports, and dropped for stdio, where it has no meaning.
 - The launcher prints the Hub banner and update check itself (the server
   banner is suppressed) and sets `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`
-  before starting the server. The foreground process always runs the Hub app,
-  so `local-hub run` is unaffected. toolregistry-server 0.13.0 reads the
-  variable, so a detached hub (`local-hub ensure`, or `hub-shim` without
+  before starting the server. The foreground process always runs the Hub
+  server app, so `local-hub run` is unaffected. toolregistry-server 0.14.0
+  reads the variable, so a detached hub (`local-hub ensure`, or `hub-shim` without
   `--no-spawn`) starts through the Hub launcher with the Hub helpers. An older
   server ignores it; the launcher then prints a warning on stderr.
 - `toolregistry-hub <command> --help` shows the server options for the
@@ -62,8 +63,15 @@ Hub-only options are accepted before or after the command.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--tool-discovery` / `--no-tool-discovery` | enabled | Progressive tool disclosure via `discover_tools` |
-| `--think-augment` / `--no-think-augment` | enabled | Inject `toolcall_reason` property into tool schemas |
+| `--tool-discovery` / `--no-tool-discovery` | preset: enabled | Override `tool_discovery`; progressive tool disclosure via `discover_tools` |
+| `--think-augment` / `--no-think-augment` | preset: enabled | Override `think_augment`; inject `toolcall_reason` property into tool schemas |
+
+When a flag is omitted, the config file's `tool_discovery` or `think_augment`
+field decides. The packaged preset sets both to `true`, so the default
+invocation keeps them enabled; `true`/`false` in a custom config are honoured
+unless the flag overrides them for the process (discovery also accepts an
+unset field, leaving the core default mode). Unconfigured tools are disabled
+by the server's generic `unconfigured_tool_hook`.
 
 The admin panel is a gateway frontend. Pass `--admin --admin-token-file PATH`
 (or `--admin-token TOKEN`) on `openapi`, an HTTP `mcp` transport, or
@@ -150,10 +158,10 @@ toolregistry-hub local-hub [run|ensure|stop|status] [OPTIONS]
 
 The launcher sets `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub` before
 running the server, so a server that reads the variable starts a detached hub
-through the Hub launcher with the resolved preset. toolregistry-server 0.13.0
+through the Hub launcher with the resolved preset. toolregistry-server 0.14.0
 reads it; an older server ignores it, and the launcher warns on stderr when it
 expects a detached hub. The `run` action is unaffected: it serves in the
-launcher process with the Hub app.
+launcher process with the Hub server app.
 
 ### `hub-shim`
 

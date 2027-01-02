@@ -84,6 +84,31 @@ Load only the tools you specify:
 }
 ```
 
+## Registry Policy
+
+The config file can set registry-level behaviour alongside the tool list:
+
+```jsonc
+{
+  "think_augment": true,
+  "tool_discovery": true,
+  "tools": []
+}
+```
+
+- `think_augment` adds the `toolcall_reason` property to tool schemas.
+- `tool_discovery` enables progressive tool disclosure and pins its mode on
+  (`false` pins it off; omit it to keep the core default mode).
+
+The packaged `data/tools.yaml` preset sets both to `true`. The Hub launcher
+flags `--tool-discovery` / `--no-tool-discovery` and `--think-augment` /
+`--no-think-augment` override the corresponding config fields for the current
+process; when omitted, the config file decides.
+
+Tools whose provider reports itself unconfigured through `_is_configured()`
+are disabled automatically with a `Missing env: ...` or `Not configured`
+reason by the server's generic `unconfigured_tool_hook`.
+
 ## Custom Tool Registration
 
 You can register your own tool classes alongside the built-in tools:
