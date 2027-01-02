@@ -75,7 +75,7 @@ Initialize the Fetch content extractor.
 - `allow_private_hosts` (bool, optional): Allow the target URL and proxy to use private addresses. Defaults to `False`. When omitted or `None`, the `FETCH_ALLOW_PRIVATE_HOSTS` environment variable is read (`1`, `true`, `yes` or `on` enables it). The http/https scheme restriction always applies. There is no per-call switch, so a tool caller cannot enable it.
 - `max_response_size` (int, optional): Largest HTTP response body, in bytes, that any request buffers. Must be a positive integer; `0`, negatives and non-integers raise `ValueError`. When omitted or `None`, the `FETCH_MAX_RESPONSE_SIZE` environment variable is read, and 10 MiB (10485760) is the default. The argument wins over the environment. The same value bounds markdown negotiation, the raw fetch, Jina Reader and VeilRender; there is no per-strategy override and no per-call switch.
 
-### `fetch_content(url: str, timeout: float = 30.0, proxy: Optional[str] = None, strategy: str = "auto") -> FetchResult`
+### `fetch_content(url: str, timeout: float = 30.0, proxy: Optional[str] = None, strategy: str = "auto", *, offset: int = 0, limit: Optional[int] = None, max_bytes: Optional[int] = None) -> FetchResult`
 
 Extract content from a given URL using available methods.
 
@@ -85,10 +85,13 @@ Extract content from a given URL using available methods.
 - `timeout` (float): Request timeout in seconds (default: 30.0)
 - `proxy` (Optional[str]): Proxy server URL (e.g., "http://proxy.example.com:8080")
 - `strategy` (str): Extraction strategy to use (default: `"auto"`). Available values: `auto`, `markdown`, `readability`, `soup`, `jina` (always present), plus `veilrender` and `cdp` when their endpoints are configured. Explicit strategies bypass the auto fallback chain and run a single targeted extraction pass.
+- `offset` (int): 0-based character offset into the extracted content (default 0). Paging requires a `polyfetch` release with paging support.
+- `limit` (Optional[int]): Maximum characters to return starting at `offset`
+- `max_bytes` (Optional[int]): Hard cap on the UTF-8 bytes of the returned `content`
 
 **Returns:**
 
-- `FetchResult`: A TypedDict with fields: `content` (str), `url` (str), `strategy` (str used), `quality` (`"high"` or `"low"`), `content_type` (str), `cached` (bool), `elapsed_ms` (float), `metadata` (dict with strategy-specific fields such as `readability_score` and `content_length`).
+- `FetchResult`: A TypedDict with fields: `content` (str), `url` (str), `strategy` (str used), `quality` (`"high"` or `"low"`), `content_type` (str), `cached` (bool), `elapsed_ms` (float), `metadata` (dict with strategy-specific fields such as `readability_score`, plus paging fields `offset`, `total_length`, `content_length`, `next_offset`, `has_more`, `truncated`, `max_bytes`, `content_bytes` and `total_bytes`). Call again with `offset=next_offset` while `has_more` is true.
 
 **Raises:**
 

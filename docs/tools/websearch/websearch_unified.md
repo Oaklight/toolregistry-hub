@@ -58,24 +58,33 @@ Initialize the unified search wrapper.
 
 - `priority` (str, optional): Comma-separated engine names for priority order. Falls back to `WEBSEARCH_PRIORITY` environment variable, then the default order.
 
-### `WebSearch.search(query, *, count, engine, fallback, timeout)`
+### `WebSearch.search(query, *, count, engine, fallback, timeout, offset, limit, max_bytes)`
 
 Perform a web search via the selected engine.
 
 **Parameters:**
 
 - `query` (str): The search query string
-- `count` (int): Number of results to return (default 5, max 20)
+- `count` (int): Legacy number of results per page (default 5, max 20); used when `limit` is omitted
 - `engine` (str): Provider to use. `"auto"` (default) tries configured engines in priority order. `"parallel"` queries multiple engines concurrently and deduplicates with BM25 re-ranking. Specific values: `"brave"`, `"tavily"`, `"searxng"`, `"brightdata"`, `"scrapeless"`, `"serper"`, `"reddit"`, `"github"`
 - `fallback` (bool): If `True` and the chosen engine fails, automatically try the next available engine instead of raising an error. Default: `False`
 - `timeout` (float): Per-request timeout in seconds. Default: 10.0
+- `offset` (int): 0-based index of the first result row to return (default 0)
+- `limit` (int | None): Maximum result rows in this page; overrides `count` when given (0 returns an empty page)
+- `max_bytes` (int | None): Hard UTF-8 byte cap on the returned compact JSON array (>= 2); trailing rows are dropped or the first row's `content` is trimmed
 
-**Returns:** `list[SearchResult]` — each with `title`, `url`, `content`, and `score`
+**Returns:** `SearchResultPage` — a `list[SearchResult]` subclass whose items each have `title`, `url`, `content`, and `score`, plus paging metadata attributes `offset`, `limit`, `returned`, `next_offset`, `has_more`, `total` (currently `None`), `max_bytes`, `byte_length` and `truncated_bytes` (also via `.metadata`). Call again with `offset=next_offset` to fetch the next page; when a full page is returned (or `has_more` is true) more rows may exist.
 
 **Raises:**
 
-- `ValueError`: Unknown engine name or empty query
+- `ValueError`: Unknown engine name, or invalid `offset`/`limit`/`max_bytes`
 - `RuntimeError`: No engine available (auto mode), or requested engine unavailable with `fallback=False`
+
+```python
+page = ws.search("rust async runtime", offset=0, limit=10, max_bytes=8192)
+if page.has_more:
+    next_page = ws.search("rust async runtime", offset=page.next_offset, limit=10)
+```
 
 ### `WebSearch.list_engines()`
 

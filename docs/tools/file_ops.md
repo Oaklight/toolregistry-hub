@@ -46,7 +46,7 @@ carry the `file_system` tag; the `local` profile keeps them enabled.
 
 ## API Reference
 
-### `FileOps.read(path, digest_only=False, offset=None, limit=None)`
+### `FileOps.read(path, digest_only=False, offset=None, limit=None, max_bytes=None)`
 
 Read text file content and return metadata for safe edits/writes.
 
@@ -58,6 +58,7 @@ Read text file content and return metadata for safe edits/writes.
 | `digest_only` | `bool` | `False` | Return only metadata (`digest`, `is_symlink`, `real_path`) without `content`. |
 | `offset` | `int \| None` | `None` | 1-based start line; `content` contains only the requested slice while `digest` still reflects the whole file. |
 | `limit` | `int \| None` | `None` | Maximum lines to return from `offset` (or line 1). |
+| `max_bytes` | `int \| None` | `None` | Hard UTF-8 byte cap on the returned text content (requires the filewright release with `max_bytes`). |
 
 **Returns** `dict[str, str | bool]`
 
@@ -67,6 +68,8 @@ Read text file content and return metadata for safe edits/writes.
 | `digest` | `str` | SHA-256 hex digest of raw file bytes |
 | `is_symlink` | `bool` | Whether `path` is a symlink |
 | `real_path` | `str` | Absolute resolved path |
+| `total_lines` | `int` | Total lines in the file (from the paging-capable filewright release) |
+| `next_offset` | `int \| None` | Next line offset to continue reading, or `None` at end of file |
 
 **Raises** `FileNotFoundError` if the path does not exist.
 

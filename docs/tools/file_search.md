@@ -38,11 +38,18 @@ results = FileSearch.grep(r"def\s+test_", path=".", file_pattern="*.py")
 # Single file search
 results = FileSearch.grep("TODO", path="src/main.py")
 
-# Limit results
+# Limit results (legacy alias for limit)
 results = FileSearch.grep(".", path=".", max_results=10)
+
+# Producer-side paging: offset (0-based), limit, optional hard max_bytes
+page = FileSearch.grep("TODO", path="src/", offset=0, limit=20, max_bytes=4096)
+if page.has_more:
+    next_page = FileSearch.grep(
+        "TODO", path="src/", offset=page.next_offset, limit=20
+    )
 ```
 
-Each result is a dict with `file` (relative path), `line_number` (1-based), and `content` (stripped line).
+Each result is a dict with `file` (relative path), `line_number` (1-based), and `content` (stripped line). The return value is a `GrepPage` (a `list[GrepMatch]`) that also exposes paging metadata: `offset`, `limit`, `returned`, `next_offset`, `has_more`, `total` (currently `None`), `max_bytes`, `byte_length` and `truncated_bytes` (also available via `.metadata`). When `max_bytes` cuts the page, trailing rows are dropped (or the first row's `content` is trimmed) and `next_offset` points at the first omitted row.
 
 ### Tree - Directory Structure
 
@@ -83,8 +90,11 @@ print(FileSearch.tree(".", show_hidden=True))
 | `path` | `str` | `"."` | File or directory to search in |
 | `recursive` | `bool` | `True` | Search subdirectories |
 | `file_pattern` | `str \| None` | `None` | Glob to filter files (e.g. `"*.py"`) |
-| `max_results` | `int` | `50` | Maximum results (capped at 200) |
+| `max_results` | `int` | `50` | Legacy maximum results per page (capped at 200); used when `limit` is omitted |
 | `respect_gitignore` | `bool \| None` | `None` | Skip `.gitignore`d files (on inside a repo by default); an explicitly named file is always searched |
+| `offset` | `int` | `0` | 0-based index of the first match to return |
+| `limit` | `int \| None` | `None` | Maximum matches in this page (non-negative, capped at 200); overrides `max_results` |
+| `max_bytes` | `int \| None` | `None` | Hard UTF-8 byte cap on the returned compact JSON array (>= 2) |
 
 #### `tree()`
 

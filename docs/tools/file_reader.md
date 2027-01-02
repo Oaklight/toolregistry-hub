@@ -29,6 +29,9 @@ print(content)
 
 # Read with pagination
 content = FileReader.read("/path/to/file.py", offset=50, limit=25)
+
+# Hard byte-capped page: the payload (header included) stays within max_bytes
+content = FileReader.read("/path/to/file.py", offset=1, limit=200, max_bytes=8192)
 ```
 
 ### Reading Jupyter Notebooks
@@ -106,6 +109,7 @@ If Pillow is not installed, the original image is returned with a warning logged
 | `path` | `str` | required | Path to text file |
 | `offset` | `int` | `1` | Starting line number (1-indexed) |
 | `limit` | `int \| None` | `None` | Max lines to read (default 2000) |
+| `max_bytes` | `int \| None` | `None` | Hard UTF-8 byte cap on the full returned payload (>= 1). Lines are dropped from the end until it fits; the header reports the range, total lines and the `use offset=N to read more` continuation hint. |
 
 #### `read_notebook()`
 
@@ -131,6 +135,7 @@ If Pillow is not installed, the original image is returned with a warning logged
 
 - Text files: 10 MB max file size
 - Text lines: 2000 lines default per read
+- Text bytes: optional `max_bytes` hard cap on the returned payload; continuation is reported by the header's range/total/hint
 - PDF pages: 20 pages max per call
 - Notebook outputs: 10 KB per cell output
 - Images: 5 MB max base64-encoded size (auto-downsampled if exceeded)
