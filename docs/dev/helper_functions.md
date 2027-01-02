@@ -324,7 +324,7 @@ class BraveSearch(BaseSearch):
 print(BraveSearch._required_envs)  # ["BRAVE_API_KEY"]
 ```
 
-中央注册表（`build_registry()`）在启动时检查这些属性，并自动禁用缺少所需环境变量的工具。
+服务器通用的 `unconfigured_tool_hook` 在注册时检查这些属性，并自动禁用提供方报告 `_is_configured() == False` 的工具（声明了 `_required_envs` 时原因文本为 `Missing env: ...`）；`build_registry()` 通过 `apply_registry_config` 安装该钩子。
 
 ### 已应用的装饰器
 
@@ -346,9 +346,9 @@ print(BraveSearch._required_envs)  # ["BRAVE_API_KEY"]
 
 此函数：
 
-1. 创建名为 "hub" 的新 `ToolRegistry` 实例
-2. 注册所有工具类（静态方法和实例方法）
-3. 检查每个类的 `_required_envs` 并禁用缺少环境变量的工具
+1. 加载配置（显式路径、发现的文件或包内预设）
+2. 通过 `apply_registry_config` 应用注册表设置（`think_augment`、`tool_discovery`）并安装服务器通用的 `unconfigured_tool_hook`
+3. 通过服务器的 `SourceManager` 注册来源；未配置的提供方会被自动禁用
 
 **示例：**
 

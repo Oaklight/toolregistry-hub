@@ -84,6 +84,30 @@ toolregistry-hub openapi --config path/to/tools.jsonc
 }
 ```
 
+## 注册表策略
+
+配置文件可以在工具列表之外设置注册表级行为：
+
+```jsonc
+{
+  "think_augment": true,
+  "tool_discovery": true,
+  "tools": []
+}
+```
+
+- `think_augment` 向工具 schema 添加 `toolcall_reason` 属性。
+- `tool_discovery` 启用渐进式工具披露并把其模式固定为开启（`false` 固定为
+  关闭；省略则保持 core 的默认模式）。
+
+包内 `data/tools.yaml` 预设把两者都设为 `true`。Hub 启动器标志
+`--tool-discovery` / `--no-tool-discovery` 与 `--think-augment` /
+`--no-think-augment` 会为当前进程覆盖对应配置字段；省略时由配置文件决定。
+
+提供方通过 `_is_configured()` 报告自身未配置的工具，会被服务器通用的
+`unconfigured_tool_hook` 自动禁用，原因文本为 `Missing env: ...` 或
+`Not configured`。
+
 ## 自定义工具注册
 
 可以在内置工具之外注册自定义工具类：

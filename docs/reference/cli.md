@@ -9,7 +9,8 @@ author: Oaklight
 # CLI 参考
 
 `toolregistry-hub` 是 `toolregistry-server` 的启动器。它解析工具预设、把
-Hub 命令翻译成等价的服务器命令，并以 Hub 应用对象运行服务器 CLI。
+Hub 命令翻译成等价的服务器命令，并以携带 Hub 身份标识和启动器标志覆盖的
+服务器 `App` 运行服务器 CLI。
 
 ## 概要
 
@@ -40,8 +41,8 @@ Hub 专属选项可以放在命令之前或之后。
   没有意义，会被移除。
 - 启动器自己打印 Hub 横幅与更新检查（服务器横幅被抑制），并在启动服务器前
   设置 `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`。前台进程始终运行
-  Hub app，因此 `local-hub run` 不受影响。toolregistry-server 0.13.0 会读取
-  该变量，因此分离启动的 hub（`local-hub ensure`，或未加 `--no-spawn` 的
+  Hub 服务器应用，因此 `local-hub run` 不受影响。toolregistry-server 0.14.0
+  会读取该变量，因此分离启动的 hub（`local-hub ensure`，或未加 `--no-spawn` 的
   `hub-shim`）会通过 Hub 启动器并带上 Hub 辅助功能。旧版服务器会忽略该变量，
   此时启动器会在 stderr 打印警告。
 - `toolregistry-hub <command> --help` 显示翻译后命令的服务器选项；
@@ -58,8 +59,14 @@ Hub 专属选项可以放在命令之前或之后。
 
 | 标志 | 默认值 | 描述 |
 |------|--------|------|
-| `--tool-discovery` / `--no-tool-discovery` | 启用 | 通过 `discover_tools` 渐进式工具披露 |
-| `--think-augment` / `--no-think-augment` | 启用 | 向工具 schema 注入 `toolcall_reason` 属性 |
+| `--tool-discovery` / `--no-tool-discovery` | 预设：启用 | 覆盖 `tool_discovery`；通过 `discover_tools` 渐进式工具披露 |
+| `--think-augment` / `--no-think-augment` | 预设：启用 | 覆盖 `think_augment`；向工具 schema 注入 `toolcall_reason` 属性 |
+
+省略标志时，由配置文件的 `tool_discovery` 或 `think_augment` 字段决定。包内
+预设把两者都设为 `true`，因此默认调用保持启用；自定义配置中的
+`true`/`false` 会被遵守，除非当前进程的标志覆盖它们（discovery 还接受未设置
+该字段，从而保持 core 的默认模式）。未配置工具由服务器通用的
+`unconfigured_tool_hook` 自动禁用。
 
 管理面板是网关的一个前端。可在 `openapi`、HTTP `mcp` 传输或 `gateway` 命令上
 传入 `--admin --admin-token-file PATH`（或 `--admin-token TOKEN`）；面板在同一
@@ -143,9 +150,9 @@ toolregistry-hub local-hub [run|ensure|stop|status] [OPTIONS]
 
 启动器在运行服务器前设置 `TOOLREGISTRY_LOCAL_HUB_COMMAND=toolregistry-hub`，
 读取该变量的服务器会通过 Hub 启动器以解析后的预设启动分离的 hub。
-toolregistry-server 0.13.0 会读取它；旧版服务器忽略该变量，当启动器预期启动
+toolregistry-server 0.14.0 会读取它；旧版服务器忽略该变量，当启动器预期启动
 分离的 hub 而当前安装的服务器不读取它时会在 stderr 打印警告。`run` 动作不受
-影响：它在启动器进程内使用 Hub app 提供服务。
+影响：它在启动器进程内使用 Hub 服务器应用提供服务。
 
 ### `hub-shim`
 

@@ -19,7 +19,7 @@ author: Oaklight
 
 项目在 `docker/` 目录中包含几个与 Docker 相关的文件：
 
-- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — 基于 `oaklight/toolregistry-server:0.13.0` 的容器定义
+- [`Dockerfile`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/Dockerfile) — 基于 `oaklight/toolregistry-server:0.14.0` 的容器定义
 - [`compose.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.yaml) — 单网关服务的 Docker Compose 配置
 - [`compose.dev.yaml`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/compose.dev.yaml) — 本地构建配置
 - [`.env.sample`](https://github.com/Oaklight/toolregistry-hub/blob/master/docker/.env.sample) — 环境变量示例文件
@@ -186,7 +186,7 @@ python -m build --wheel
 docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
 ```
 
-可用 `--build-arg SERVER_VERSION=0.13.0` 选择基镜像版本，用 `PACKAGE_VERSION`
+可用 `--build-arg SERVER_VERSION=0.14.0` 选择基镜像版本，用 `PACKAGE_VERSION`
 从 PyPI 安装指定版本，或用 `LOCAL_WHEEL` 安装 `dist/` 中的 wheel。
 
 ## 开发部署

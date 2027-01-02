@@ -23,6 +23,23 @@ author: Oaklight
 
 ### 变更
 
+- **Hub 注册表策略移入 core/server 配置（route B，hub #270）**：包内预设
+  `data/tools.yaml` 现在设置 `think_augment: true` 与 `tool_discovery: true`，
+  `toolregistry-server` 0.14.0 会在其构建的每个注册表上应用这两个字段以及通用
+  的 `unconfigured_tool_hook`。Hub 自己的 `HubApp` 类与 `configurable_hook`
+  已删除；启动器使用带 Hub 身份标识的服务器 `App`，保持包内预设只存在于内存，
+  并把 `--tool-discovery` / `--no-tool-discovery` 与 `--think-augment` /
+  `--no-think-augment` 映射到当前进程的对应配置字段。这些标志现在是三态覆盖：
+  省略时由配置文件决定（包内预设保持两项开启，因此默认调用行为不变；未声明
+  这些字段的自定义配置现在遵循服务器默认值，`think_augment` 关闭、
+  `tool_discovery` 未设置）。
+- **升级到 toolregistry-server 0.14 与 toolregistry 0.25**：依赖下限改为
+  `toolregistry-server>=0.14.0` 与 `toolregistry>=0.25.0,<1.0.0`（含
+  `server_core`、`server_openapi` 与 `server_mcp` extras），Docker 基础镜像
+  升级到 `oaklight/toolregistry-server:0.14.0`。
+
+### 变更
+
 - **网页获取改由 `polyfetch` 提供**：移除内嵌的 `Fetch` 实现，
   `toolregistry_hub.fetch` 现在是 `polyfetch.Fetch` 的薄边界封装。
   `web-fetch_content` 工具名、签名（`url`、`timeout`、`proxy`、`strategy`）、
@@ -58,6 +75,15 @@ author: Oaklight
 - **网关管理面板取代 `--admin-port`**：移除了 Hub 专属的 `--admin-port` 参数和 `HubApp` 的管理面板启动逻辑。管理面板现在是网关前端：在 `openapi`、HTTP `mcp` 传输或 `gateway` 上传入 `--admin --admin-token-file PATH`（或 `--admin-token TOKEN`），面板在同一端口的 `/admin` 提供。带 Kanban 标签页的独立 `toolregistry-hub admin` 命令保持不变。依赖 `--admin-port` 的命令属于破坏性变更。
 - **Docker 镜像基于 `oaklight/toolregistry-server:0.13.0`**：镜像改为基于服务器基镜像构建，默认命令为 `toolregistry-hub gateway --host=0.0.0.0 --port=8000`。Compose 只运行一个 `gateway` 服务，不再使用 Caddy 加三个后端的服务栈；`docker/Caddyfile` 已删除。网关在同一端口提供 `/openapi`、`/mcp`、`/sse` 与可选的 `/admin`。破坏性变更：旧 Compose 服务名与独立管理端口不再存在。
 - **`bashtool` 与 `polyseek` 改为可选 extras**：新增 `bashtool`（`bashtool>=0.4.0`）与 `polyseek`（`polyseek>=0.16.1`）extras，取代 git submodule 嵌入。Hub 直接导入已发布的上层包，在边界处附加 `@tool_metadata` 声明，并把两个 extra 都加入 `server_core`（因此 `server`、`server_openapi` 与 `server_mcp` 都会包含它们）。裸 `import toolregistry_hub` 不再需要这两个包；`BashTool` 与搜索导出改为惰性加载，缺少对应 extra 时抛出明确的 `ImportError`。
+
+### 移除
+
+- **`HubApp` 与 `configurable_hook`**：Hub 不再定义带有注册表策略的
+  `toolregistry_server.App` 子类，也不再提供提供方专用的注册后钩子。注册表设置
+  通过 `apply_registry_config` 从预设/配置读取，未配置工具由服务器通用的
+  `unconfigured_tool_hook` 自动禁用；`toolregistry_hub.server.app` 现在只通过
+  `HubServerApp` / `create_app` 提供 Hub 身份标识、包内预设的内存模式行为以及
+  启动器标志覆盖。
 
 ### 移除
 
