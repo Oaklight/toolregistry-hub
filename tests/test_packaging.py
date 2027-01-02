@@ -114,8 +114,12 @@ def test_optional_tool_extras_are_defined() -> None:
         for requirement in _extra_requirements("filewright")
     )
     assert any(
-        requirement.startswith("polyseek>=0.16.1")
+        requirement.startswith("polyseek>=0.17.0")
         for requirement in _extra_requirements("polyseek")
+    )
+    assert any(
+        requirement.startswith("polyseek>=0.17.0")
+        for requirement in _extra_requirements("academics")
     )
 
 
@@ -125,6 +129,7 @@ def test_server_extras_include_the_optional_tool_packages() -> None:
     assert "toolregistry-hub[bashtool]" in requirements, requirements
     assert "toolregistry-hub[filewright]" in requirements, requirements
     assert "toolregistry-hub[polyseek]" in requirements, requirements
+    assert "toolregistry-hub[academics]" in requirements, requirements
     server = _extra_requirements("server")
     assert "toolregistry-hub[server_openapi]" in server
     assert "toolregistry-hub[server_mcp]" in server
@@ -176,6 +181,12 @@ except ImportError as exc:
     assert "polyseek" in str(exc), str(exc)
 else:
     raise AssertionError("BraveSearch should require the polyseek extra")
+try:
+    toolregistry_hub.AcademicSearch
+except ImportError as exc:
+    assert "polyseek" in str(exc), str(exc)
+else:
+    raise AssertionError("AcademicSearch should require the polyseek extra")
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
