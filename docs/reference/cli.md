@@ -234,6 +234,6 @@ The `--profile` flag filters which tools are registered:
 
 | Profile | Effect |
 |---------|--------|
-| `remote` | Disables server-local filesystem/shell/cron tools |
-| `local` | Keeps only local-machine tools; disables network tools |
+| `remote` | Disables tools tagged `file_system`, `destructive`, or `privileged`: server-local filesystem and shell access plus destructive/privileged operations. Server-managed read-only tools such as `board-*` reads remain available. |
+| `local` | Disables tools tagged `network`; keeps local-machine tools. |
 | *(none)* | All tools registered (default) |

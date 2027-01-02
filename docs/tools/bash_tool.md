@@ -110,6 +110,11 @@ POST /tools/bash/execute
 | `timeout` | `integer` | No | `120` | Max seconds before kill |
 | `cwd` | `string` | No | `null` | Working directory |
 
+In the Hub preset, `bash-execute` declares `locality="local"` and the search
+hint `shell bash terminal command line pipeline script python heredoc process
+execute background job`, matching the standalone bashtool server so discovery
+and admin filters find it the same way.
+
 ## API Reference
 
 ::: toolregistry_hub.bash_tool.BashTool

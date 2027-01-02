@@ -32,6 +32,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Embedded `bashtool` / `polyseek` sources and shims**: `.gitmodules`, `src/toolregistry_hub/bashtool/_core`, `src/toolregistry_hub/polyseek/_core`, the `toolregistry_hub.bashtool` and `toolregistry_hub.polyseek` mount packages, the MANIFEST/package-data/CI submodule handling, and the duplicated `tests/polyseek` suite are removed. Use `bashtool` and `polyseek` directly; the Hub keeps `toolregistry_hub.bash_tool` and `toolregistry_hub.polyseek_tool` for tool registration.
 - **`todolist-update`** and the `TodoList` tool class: superseded by the `board` namespace. The old tool kept nothing and overwrote the whole list on every call. This is a breaking change for prompts and clients that call `todolist-update`; the status vocabulary is preserved as input aliases (`planned` → `todo`, `pending` → `in_progress`, `completed` → `done`, `canceled` → `cancelled`).
 
+### Fixed
+
+- **Tool tag and hint metadata audit**: `file_ops-read` is now tagged `read_only` + `file_system` and no longer `destructive`, matching its `readOnlyHint`; `file_ops-write` declares `idempotentHint: false` because append mode is non-idempotent; `cron-list` carries only `read_only` (dropping `privileged`); `academics-list_engines` and `web-list_engines` carry only `read_only` (dropping `network`, since they are local introspection); and `bash-execute` declares `locality="local"` with the bashtool search hint. Board tools are server-managed application state, so they drop `file_system` while keeping each method's `read_only` or `destructive` tag. The packaged `tools.yaml` no longer declares namespace-level `tags`, which used to replace every method's tags (it erased `read_only` on board reads and left `destructive` on `file_ops-read`). Behavior change: under `--profile remote`, `cron-list` and read-only `board-*` tools are now available, while `board-delete_entry` and `board-archive_project` stay disabled; `--profile local` still disables network tools.
+
 ## [0.13.0] - 2026-11-10
 
 ### Changed

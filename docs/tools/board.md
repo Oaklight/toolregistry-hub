@@ -74,6 +74,11 @@ when the entry reopens.
 All tools are deferred; discover them with `discover_tools` and call them with
 `call_deferred`.
 
+The board database is server-managed application state, not local filesystem
+access: board tools carry no `file_system` tag, so read-only board tools remain
+available under `--profile remote`. Destructive board tools carry the
+`destructive` tag and stay disabled by that profile.
+
 | Tool | Purpose |
 | --- | --- |
 | `board-create_project` | Create a project (`name`, optional `key`) |
