@@ -19,10 +19,12 @@ ToolRegistry Hub 首先是一个 **Python 库**。每个工具都可以直接在
     | **延迟** | 直接函数调用 | HTTP / stdio 往返 |
     | **依赖** | 极少（主要是标准库） | FastAPI、uvicorn 或 MCP SDK |
 
-`BashTool` 由可选 extra `bashtool` 提供，`WebSearch` 与各搜索引擎由可选
-extra `polyseek` 提供；请安装 `toolregistry-hub[bashtool]` 与
-`toolregistry-hub[polyseek]`（两者都包含在 `toolregistry-hub[server]` 中）。
-裸安装无需它们即可导入。
+`BashTool` 由可选 extra `bashtool` 提供；`WebSearch`、各网络搜索引擎、
+`AcademicSearch` 与各学术引擎由可选 extra `polyseek` 提供
+（也可使用 `academics` extra）。请安装 `toolregistry-hub[bashtool]` 与
+`toolregistry-hub[polyseek]`（全部包含在 `toolregistry-hub[server]` 中）。
+裸安装无需它们即可导入；`toolregistry_hub.academics` 导入路径保留为
+`polyseek` 的薄再导出。
 
 !!! tip "初次使用？"
     请先阅读[安装](../get-started/installation.md)和[快速上手](../get-started/quickstart.md)。
@@ -101,7 +103,7 @@ print(result)
 
 BashTool 内置拒绝列表，会阻止危险命令（`rm -rf /`、`sudo`、fork bomb 等）。详见 [Bash 工具](../tools/bash_tool.md) 页面的完整安全模型。
 
-### 网络搜索与抓取
+### 网络搜索与学术搜索
 
 ```python
 from toolregistry_hub import Fetch, BraveSearch, TavilySearch
@@ -130,6 +132,15 @@ engines = ws.list_engines()
 results = BraveSearch().search("Python 3.12 new features", max_results=5)
 for r in results:
     print(f"{r.title}: {r.url}")
+
+# 学术论文搜索（OpenAlex 与 arXiv，同属 polyseek 包）
+from polyseek import AcademicSearch
+
+academic = AcademicSearch()
+papers = academic.search("transformer attention mechanism", engine="auto", count=5)
+for paper in papers:
+    print(f"{paper.title} — {paper.url}")
+academic.list_engines()
 ```
 
 ### 定时任务

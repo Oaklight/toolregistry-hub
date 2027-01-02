@@ -5,7 +5,16 @@ summary: 通过 OpenAlex 和 arXiv 搜索学术论文
 
 # 学术搜索
 
-`academics` 命名空间提供跨多个引擎的学术论文搜索。
+`academics` 命名空间提供跨多个引擎的学术论文搜索。引擎与统一调度器实现在独立的
+[`polyseek`](https://github.com/Oaklight/polyseek) 包中（`polyseek.academics`）；
+Hub 保留 `toolregistry_hub.academics` 导入路径以及 `academics-search` /
+`academics-list_engines` 工具名，作为薄封装。
+
+使用学术搜索需要安装可选 extra：
+
+```bash
+pip install toolregistry-hub[polyseek]   # 或 toolregistry-hub[academics]
+```
 
 ## 引擎
 
@@ -24,7 +33,9 @@ summary: 通过 OpenAlex 和 arXiv 搜索学术论文
 ## 使用方式
 
 ```python
-from toolregistry_hub.academics import AcademicSearch
+from polyseek import AcademicSearch
+# 向后兼容的 Hub 再导出：
+# from toolregistry_hub.academics import AcademicSearch
 
 search = AcademicSearch()
 results = search.search("transformer attention mechanism", engine="openalex", count=5)
@@ -45,7 +56,9 @@ for r in results:
 |------|------|--------|------|
 | `query` | string | 必填 | 搜索查询 |
 | `engine` | string | `"auto"` | 使用的引擎：`auto`、`openalex`、`arxiv` |
-| `count` | integer | `5` | 结果数量（最大 20） |
+| `count` | integer | `5` | 结果数量（最大 100） |
+| `fallback` | boolean | `false` | 所选引擎失败时尝试下一个引擎 |
+| `timeout` | number | `10.0` | 请求超时（秒） |
 
 ### 结果字段
 

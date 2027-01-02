@@ -15,8 +15,8 @@ author: Oaklight
 请先完成 [安装](installation.md)。
 
 裸安装已包含 Calculator、DateTime、FileOps、FileSearch 与 Fetch。
-`BashTool` 需要 `pip install toolregistry-hub[bashtool]`，网络搜索需要
-`pip install toolregistry-hub[polyseek]`（两者都包含在
+`BashTool` 需要 `pip install toolregistry-hub[bashtool]`，网络搜索与学术搜索需要
+`pip install toolregistry-hub[polyseek]`（或 `[academics]`；两者都包含在
 `toolregistry-hub[server]` 中）。
 
 ## 试试看
@@ -66,6 +66,17 @@ ws = WebSearch()
 results = ws.search("Python 3.12 新特性", max_results=3)
 for r in results:
     print(f"{r.title}: {r.url}")
+```
+
+### 学术搜索
+
+```python
+from polyseek import AcademicSearch
+
+academic = AcademicSearch()
+papers = academic.search("transformer attention mechanism", engine="auto", count=5)
+for paper in papers:
+    print(f"{paper.title} — {paper.url}")
 ```
 
 !!! note "API 密钥"

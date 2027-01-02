@@ -32,7 +32,8 @@ author: Oaklight
 | `CDP_ENDPOINT` | Fetch（CDP 渲染） | 可选，CDP 兼容浏览器的 WebSocket URL（如 `ws://localhost:9222`） |
 | `VEILRENDER_ENDPOINT` | Fetch（VeilRender） | 可选，VeilRender 远程浏览器服务的基础 URL（如 `http://localhost:3000`） |
 | `VEILRENDER_TOKEN` | Fetch（VeilRender） | 可选，VeilRender 认证 Bearer 令牌。若实例无需认证可省略。 |
-| `OPENALEX_MAILTO` | 学术搜索（OpenAlex） | polite pool 邮箱（推荐设置以获得更高速率限制） |
+| `OPENALEX_API_KEY` | 学术搜索（OpenAlex，polyseek） | 可选 API 密钥，每日额度提高 10 倍 |
+| `OPENALEX_MAILTO` | 学术搜索（OpenAlex，polyseek） | polite pool 邮箱（推荐设置以获得更高速率限制） |
 | `GITHUB_TOKEN` | GitHub 搜索 | 个人访问令牌，用于更高速率限制；逗号分隔支持多密钥轮转 |
 | `ARCTIC_SHIFT_URL` | Reddit 搜索 | Arctic Shift API 基础 URL（默认：公共实例） |
 
@@ -45,7 +46,7 @@ author: Oaklight
 | `TOOLS_CONFIG` | `tools.jsonc` 配置文件路径（替代 `--config` CLI 标志） |
 | `TOOLREGISTRY_LOCAL_HUB_COMMAND` | 启动器设置的命令名（`toolregistry-hub`），读取该变量的服务器会通过 Hub 启动器启动分离的 hub。toolregistry-server 0.13.0 会读取它；旧版服务器忽略该变量，启动器会打印警告。前台 `local-hub run` 不受影响 |
 | `TOOLREGISTRY_HUB_KEY` | 未提供 `--key-file` 时 `hub-shim` 使用的客户端密钥 |
-| `ACADEMIC_SEARCH_PRIORITY` | 学术搜索引擎优先级，逗号分隔（默认：`openalex,arxiv`） |
+| `ACADEMIC_SEARCH_PRIORITY` | polyseek 学术搜索读取的引擎优先级，逗号分隔（默认：`openalex,arxiv`） |
 
 ## 自动禁用行为
 
