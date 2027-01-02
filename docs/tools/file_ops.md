@@ -42,7 +42,7 @@
 
 ## API 参考
 
-### `FileOps.read(path, digest_only=False, offset=None, limit=None)`
+### `FileOps.read(path, digest_only=False, offset=None, limit=None, max_bytes=None)`
 
 读取文件内容，并返回用于安全编辑/写入的元数据。
 
@@ -54,6 +54,7 @@
 | `digest_only` | `bool` | `False` | 只返回元数据（`digest`、`is_symlink`、`real_path`），不返回 `content`。 |
 | `offset` | `int \| None` | `None` | 1-based 起始行；`content` 只包含请求的片段，`digest` 仍对应整个文件。 |
 | `limit` | `int \| None` | `None` | 从 `offset`（或第 1 行）起返回的最大行数。 |
+| `max_bytes` | `int \| None` | `None` | 返回文本内容的 UTF-8 字节硬上限（需要包含 `max_bytes` 的 filewright 版本）。 |
 
 **返回值** `dict[str, str | bool]`
 
@@ -63,6 +64,8 @@
 | `digest` | `str` | 文件原始字节的 SHA-256 十六进制摘要 |
 | `is_symlink` | `bool` | `path` 是否为符号链接 |
 | `real_path` | `str` | 解析后的绝对路径 |
+| `total_lines` | `int` | 文件总行数（来自支持分页的 filewright 版本） |
+| `next_offset` | `int \| None` | 续读的下一行偏移；读到文件末尾时为 `None` |
 
 **异常** 文件不存在时抛出 `FileNotFoundError`。
 
@@ -153,7 +156,7 @@ result = FileOps.edit(path, "baz", "qux", digest=result["digest"])
 
 ### `FileOps.read_chunk(path, offset, length)` — 延迟加载
 
-从 `offset` 读取最多 `length` 个原始字节，返回 base64 数据及其 SHA-256。
+从 `offset` 读取最多 `length` 个原始字节，返回 base64 数据及其 SHA-256，并附带字节分页字段 `file_size`、`next_offset` 与 `has_more`。偏移等于或超过文件大小时返回空块而不是抛异常。
 
 ### `FileOps.write_chunk(path, offset, data_b64, sha256=None)` — 延迟加载
 

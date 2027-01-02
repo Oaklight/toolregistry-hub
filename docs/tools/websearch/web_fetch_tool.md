@@ -74,7 +74,7 @@ content = fetcher.fetch_content(
 - `allow_private_hosts` (bool, 可选): 允许目标 URL 与代理使用私有地址。默认 `False`。省略或为 `None` 时读取 `FETCH_ALLOW_PRIVATE_HOSTS` 环境变量（`1`、`true`、`yes` 或 `on` 启用）。http/https 协议限制始终生效。不提供逐次调用开关，工具调用方无法自行开启。
 - `max_response_size` (int, 可选): 任一请求缓冲的 HTTP 响应体上限（字节）。必须为正整数；`0`、负数与非整数会抛出 `ValueError`。省略或为 `None` 时读取 `FETCH_MAX_RESPONSE_SIZE` 环境变量，默认 10 MiB（10485760）。参数优先于环境变量。同一值约束 markdown 协商、原始抓取、Jina Reader 与 VeilRender；没有按策略的覆盖，也没有逐次调用开关。
 
-### `fetch_content(url: str, timeout: float = 30.0, proxy: Optional[str] = None, strategy: str = "auto") -> FetchResult`
+### `fetch_content(url: str, timeout: float = 30.0, proxy: Optional[str] = None, strategy: str = "auto", *, offset: int = 0, limit: Optional[int] = None, max_bytes: Optional[int] = None) -> FetchResult`
 
 从给定 URL 使用可用方法提取内容。
 
@@ -84,10 +84,13 @@ content = fetcher.fetch_content(
 - `timeout` (float): 请求超时时间（秒）（默认：30.0）
 - `proxy` (Optional[str]): 代理服务器 URL（例如："http://proxy.example.com:8080"）
 - `strategy` (str): 使用的提取策略（默认：`"auto"`）。可用值：`auto`、`markdown`、`readability`、`soup`、`jina`（始终可用），以及配置了端点时的 `veilrender` 和 `cdp`。指定策略时绕过自动回退链，仅运行单一目标提取步骤。
+- `offset` (int): 提取内容的字符起始偏移（从 0 开始，默认 0）。分页需要支持分页的 `polyfetch` 版本。
+- `limit` (Optional[int]): 从 `offset` 起返回的最大字符数
+- `max_bytes` (Optional[int]): 返回 `content` 的 UTF-8 字节硬上限
 
 **返回值：**
 
-- `FetchResult`: 一个 TypedDict，包含字段：`content`（str）、`url`（str）、`strategy`（使用的策略）、`quality`（`"high"` 或 `"low"`）、`content_type`（str）、`cached`（bool）、`elapsed_ms`（float）、`metadata`（dict，包含策略相关字段，如 `readability_score` 和 `content_length`）。
+- `FetchResult`: 一个 TypedDict，包含字段：`content`（str）、`url`（str）、`strategy`（使用的策略）、`quality`（`"high"` 或 `"low"`）、`content_type`（str）、`cached`（bool）、`elapsed_ms`（float）、`metadata`（dict，包含策略相关字段如 `readability_score`，以及分页字段 `offset`、`total_length`、`content_length`、`next_offset`、`has_more`、`truncated`、`max_bytes`、`content_bytes` 与 `total_bytes`）。`has_more` 为真时用 `offset=next_offset` 继续请求。
 
 **异常：**
 

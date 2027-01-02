@@ -16,6 +16,7 @@ author: Oaklight
 
 ### 新增
 
+- **读取、抓取与搜索的端侧分页（core #418 L1，hub #277）**：`web-search` 接受 `offset`、`limit` 与 `max_bytes`，返回带 `next_offset`/`has_more`/字节元数据的 `SearchResultPage`（来自 `polyseek`）；`web-fetch_content` 接受仅关键字参数 `offset`、`limit` 与 `max_bytes` 并透传给 `polyfetch`，其 `metadata` 报告 `next_offset`/`has_more`；`reader-read` 接受 `max_bytes` 作为整个返回内容的 UTF-8 字节硬上限，并保留范围/总行数/续读头部；`fs-grep` 接受 `offset`、`limit` 与 `max_bytes`，返回带分页元数据的 `GrepPage`，并保留 `max_results` 作为 `limit` 的旧别名；`file_ops-read` 通过 `filewright` 更新获得 `max_bytes` 以及 `total_lines`/`next_offset`。所有现有调用仍保持返回结果头部行为不变。
 - **看板工具**（`board` 命名空间）：按项目持久化的任务追踪，数据保存在一个本地 SQLite 文件。包含 `board-create_project`、`board-list_projects`、`board-archive_project`、`board-create_entry`、`board-get_entry`、`board-update_entry`、`board-update_status`、`board-delete_entry`、`board-list_entries` 与 `board-view`。条目带状态、优先级、截止日、标签、负责人与链接；id 为 `<PROJECT_KEY>-<n>`，序号永不复用。所有时间戳（`created_at`、`updated_at`、`closed_at`、`deleted_at`）由服务端按 UTC 生成，且不接受为参数。数据库路径依次从显式 `db` 参数或 `--db`、`TOOLREGISTRY_HUB_BOARD_DB`、XDG 状态目录解析。
 - **独立 admin 命令**：`toolregistry-hub admin` 在独立进程中提供核心 admin 面板并挂载 Kanban 扩展（`/ext/board`，资源位于 `assets/ext/board/`）。参数：`--host`、`--port`、`--token`/`--token-file`、`--config`、`--db`、`--no-banner`。非 loopback 监听且无 token 时拒绝启动。MCP 守护进程与面板共享同一个 SQLite 文件。
 - **评审加固**：`PATCH /ext/board/entries/<ref>` 与其他字段一起校验 `status`，被拒绝的请求不写入任何字段；`POST` 与 `PATCH` 一样拒绝未知字段；存储层失败返回 503。两个进程同时冷启动时，WAL 切换会重试而不是让其中一次调用失败。`force` 删除的项目 key 会保留序号，重建后继续累加；归档项目拒绝新的写入。

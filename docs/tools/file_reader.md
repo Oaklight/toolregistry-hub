@@ -29,6 +29,9 @@ print(content)
 
 # 分页读取
 content = FileReader.read("/path/to/file.py", offset=50, limit=25)
+
+# 字节硬上限分页：整个返回内容（含头部）不超过 max_bytes
+content = FileReader.read("/path/to/file.py", offset=1, limit=200, max_bytes=8192)
 ```
 
 ### 读取 Jupyter Notebook
@@ -106,6 +109,7 @@ pip install toolregistry-hub[reader_image]
 | `path` | `str` | 必填 | 文本文件路径 |
 | `offset` | `int` | `1` | 起始行号（从 1 开始） |
 | `limit` | `int \| None` | `None` | 最大读取行数（默认 2000） |
+| `max_bytes` | `int \| None` | `None` | 整个返回内容的 UTF-8 字节硬上限（>= 1）。超出时从末尾丢弃行，直到满足上限；头部报告实际行范围、总行数以及 `use offset=N to read more` 续读提示。 |
 
 #### `read_notebook()`
 

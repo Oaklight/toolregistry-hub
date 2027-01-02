@@ -58,24 +58,33 @@ print(ws.list_engines())
 
 - `priority` (str, 可选): 逗号分隔的引擎名称优先级顺序。回退到 `WEBSEARCH_PRIORITY` 环境变量，再回退到默认顺序。
 
-### `WebSearch.search(query, *, count, engine, fallback, timeout)`
+### `WebSearch.search(query, *, count, engine, fallback, timeout, offset, limit, max_bytes)`
 
 通过选定引擎执行网络搜索。
 
 **参数：**
 
 - `query` (str): 搜索查询字符串
-- `count` (int): 返回结果数量（默认 5，最大 20）
+- `count` (int): 每页结果数量的旧参数（默认 5，最大 20）；省略 `limit` 时使用
 - `engine` (str): 使用的引擎。`"auto"`（默认）按优先级尝试已配置引擎。`"parallel"` 并发查询多个引擎并使用 BM25 重新排序。可选值：`"brave"`、`"tavily"`、`"searxng"`、`"brightdata"`、`"scrapeless"`、`"serper"`、`"reddit"`、`"github"`
 - `fallback` (bool): 指定引擎失败时，`True` 自动尝试下一个可用引擎，`False`（默认）抛出错误
 - `timeout` (float): 单次请求超时秒数。默认：10.0
+- `offset` (int): 起始结果行索引（从 0 开始，默认 0）
+- `limit` (int | None): 本页最大结果行数；给定后覆盖 `count`（0 返回空页）
+- `max_bytes` (int | None): 返回的紧凑 JSON 数组的 UTF-8 字节硬上限（>= 2）；超出时从末尾丢弃行或截断第一行的 `content`
 
-**返回：** `list[SearchResult]` — 每个结果包含 `title`、`url`、`content` 和 `score`
+**返回：** `SearchResultPage` — `list[SearchResult]` 子类，元素包含 `title`、`url`、`content` 和 `score`，同时提供分页元数据属性 `offset`、`limit`、`returned`、`next_offset`、`has_more`、`total`（目前为 `None`）、`max_bytes`、`byte_length` 与 `truncated_bytes`（也可通过 `.metadata` 获取）。用 `offset=next_offset` 请求下一页；整页返回（或 `has_more` 为真）时可能还有更多结果。
 
 **异常：**
 
-- `ValueError`: 未知引擎名称或空查询
+- `ValueError`: 未知引擎名称，或 `offset`/`limit`/`max_bytes` 非法
 - `RuntimeError`: 无可用引擎（自动模式），或指定引擎不可用且 `fallback=False`
+
+```python
+page = ws.search("rust async runtime", offset=0, limit=10, max_bytes=8192)
+if page.has_more:
+    next_page = ws.search("rust async runtime", offset=page.next_offset, limit=10)
+```
 
 ### `WebSearch.list_engines()`
 

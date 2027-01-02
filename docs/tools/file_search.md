@@ -38,11 +38,18 @@ results = FileSearch.grep(r"def\s+test_", path=".", file_pattern="*.py")
 # 搜索单个文件
 results = FileSearch.grep("TODO", path="src/main.py")
 
-# 限制结果数
+# 限制结果数（limit 的旧别名）
 results = FileSearch.grep(".", path=".", max_results=10)
+
+# 端侧分页：offset（0 起）、limit，以及可选硬上限 max_bytes
+page = FileSearch.grep("TODO", path="src/", offset=0, limit=20, max_bytes=4096)
+if page.has_more:
+    next_page = FileSearch.grep(
+        "TODO", path="src/", offset=page.next_offset, limit=20
+    )
 ```
 
-每个结果是包含 `file`（相对路径）、`line_number`（从 1 开始）和 `content`（去除首尾空白的行）的字典。
+每个结果是包含 `file`（相对路径）、`line_number`（从 1 开始）和 `content`（去除首尾空白的行）的字典。返回值是 `GrepPage`（`list[GrepMatch]` 子类），同时提供分页元数据：`offset`、`limit`、`returned`、`next_offset`、`has_more`、`total`（目前为 `None`）、`max_bytes`、`byte_length` 与 `truncated_bytes`（也可通过 `.metadata` 获取）。当 `max_bytes` 截断分页时，会从末尾丢弃行（或截断第一行的 `content`），`next_offset` 指向第一条未返回的结果。
 
 ### Tree - 目录结构
 
@@ -83,8 +90,11 @@ print(FileSearch.tree(".", show_hidden=True))
 | `path` | `str` | `"."` | 要搜索的文件或目录 |
 | `recursive` | `bool` | `True` | 是否搜索子目录 |
 | `file_pattern` | `str \| None` | `None` | 文件过滤 glob（如 `"*.py"`） |
-| `max_results` | `int` | `50` | 最大结果数（上限 200） |
+| `max_results` | `int` | `50` | 每页最大结果数的旧参数（上限 200）；省略 `limit` 时使用 |
 | `respect_gitignore` | `bool \| None` | `None` | 跳过被 `.gitignore` 忽略的文件（在仓库内默认开启）；显式指定的文件总是会被搜索 |
+| `offset` | `int` | `0` | 起始匹配索引（从 0 开始） |
+| `limit` | `int \| None` | `None` | 本页最大匹配数（非负，上限 200）；给定后覆盖 `max_results` |
+| `max_bytes` | `int \| None` | `None` | 返回的紧凑 JSON 数组的 UTF-8 字节硬上限（>= 2） |
 
 #### `tree()`
 
