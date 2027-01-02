@@ -217,10 +217,94 @@ class TestToolMetadataAndDiscovery(unittest.TestCase):
             self.assertIn(ToolTag.DESTRUCTIVE, tool.metadata.tags)
             self.assertIn(ToolTag.PRIVILEGED, tool.metadata.tags)
 
-        fileops_tools = [t for t in reg._tools.values() if t.namespace == "file_ops"]
-        for tool in fileops_tools:
+        fileops_tools = {
+            t.name: t for t in reg._tools.values() if t.namespace == "file_ops"
+        }
+        read = fileops_tools["file_ops-read"]
+        self.assertIn(ToolTag.FILE_SYSTEM, read.metadata.tags)
+        self.assertIn(ToolTag.READ_ONLY, read.metadata.tags)
+        self.assertNotIn(ToolTag.DESTRUCTIVE, read.metadata.tags)
+        for name in ("file_ops-edit", "file_ops-write"):
+            tool = fileops_tools[name]
             self.assertIn(ToolTag.FILE_SYSTEM, tool.metadata.tags)
             self.assertIn(ToolTag.DESTRUCTIVE, tool.metadata.tags)
+
+    def test_read_only_tools_never_carry_destructive_tag(self):
+        """A tool declared read-only must not also carry the DESTRUCTIVE tag."""
+        reg = build_registry(enable_discovery=False)
+        offenders = [
+            tool.name
+            for tool in reg._tools.values()
+            if tool.metadata.read_only_hint is True
+            and ToolTag.DESTRUCTIVE in tool.metadata.tags
+        ]
+        self.assertEqual(offenders, [])
+
+    def test_namespace_preset_keeps_method_tags(self):
+        """Namespace-level tags must not replace method-level declarations."""
+        preset = registry_module.load_default_preset()
+        self.assertEqual(
+            {source.namespace: source.tags for source in preset.tools if source.tags},
+            {},
+        )
+
+        reg = build_registry(enable_discovery=False)
+        expected = {
+            "file_ops-read": {ToolTag.READ_ONLY, ToolTag.FILE_SYSTEM},
+            "file_ops-edit": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-write": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "bash-execute": {ToolTag.DESTRUCTIVE, ToolTag.PRIVILEGED},
+            "cron-list": {ToolTag.READ_ONLY},
+            "cron-create": {ToolTag.PRIVILEGED},
+            "board-list_entries": {ToolTag.READ_ONLY},
+            "board-delete_entry": {ToolTag.DESTRUCTIVE},
+            "web-list_engines": {ToolTag.READ_ONLY},
+            "academics-list_engines": {ToolTag.READ_ONLY},
+        }
+        for name, tags in expected.items():
+            self.assertEqual(reg._tools[name].metadata.tags, tags, name)
+
+    def test_remote_profile_serves_board_and_drops_local_shell(self):
+        from toolregistry_server import PROFILE_DISABLE_REASON
+
+        with patch.dict(os.environ, {"BRAVE_API_KEY": "test-key"}, clear=True):
+            reg = build_registry(enable_discovery=False, profile="remote")
+
+        for name in (
+            "board-list_projects",
+            "board-list_entries",
+            "board-view",
+            "board-get_entry",
+            "board-create_entry",
+            "web-search",
+        ):
+            self.assertTrue(reg.is_enabled(name), name)
+        for name in (
+            "board-delete_entry",
+            "board-archive_project",
+            "bash-execute",
+            "file_ops-read",
+            "cron-create",
+        ):
+            self.assertFalse(reg.is_enabled(name), name)
+            self.assertEqual(reg.get_disable_reason(name), PROFILE_DISABLE_REASON, name)
+
+    def test_local_profile_disables_network_tools(self):
+        from toolregistry_server import PROFILE_DISABLE_REASON
+
+        with patch.dict(os.environ, {"BRAVE_API_KEY": "test-key"}, clear=True):
+            reg = build_registry(enable_discovery=False, profile="local")
+
+        for name in (
+            "web-search",
+            "web-fetch_content",
+            "academics-search",
+            "weather-get_current",
+        ):
+            self.assertFalse(reg.is_enabled(name), name)
+            self.assertEqual(reg.get_disable_reason(name), PROFILE_DISABLE_REASON, name)
+        for name in ("bash-execute", "file_ops-read", "board-list_entries"):
+            self.assertTrue(reg.is_enabled(name), name)
 
     def test_deferred_tools_marked(self):
         """A namespace whose declarations set defer is deferred as a whole."""
@@ -467,6 +551,7 @@ class TestToolAnnotations(unittest.TestCase):
         write = self._tool("file_ops-write").execution_hints
         self.assertIs(write["read_only_hint"], False)
         self.assertIs(write["destructive_hint"], True)
+        self.assertIs(write["idempotent_hint"], False)
 
         edit = self._tool("file_ops-edit").execution_hints
         self.assertIs(edit["read_only_hint"], False)
@@ -498,6 +583,15 @@ class TestToolAnnotations(unittest.TestCase):
             self.assertIs(
                 self._tool(name).execution_hints["open_world_hint"], False, name
             )
+
+    def test_bash_execute_locality_and_search_hint(self):
+        meta = self._tool("bash-execute").metadata
+        self.assertEqual(meta.locality, "local")
+        self.assertEqual(
+            meta.search_hint,
+            "shell bash terminal command line pipeline script python heredoc "
+            "process execute background job",
+        )
 
     def test_titles(self):
         self.assertEqual(

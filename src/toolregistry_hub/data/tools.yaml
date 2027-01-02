@@ -22,74 +22,59 @@ tools:
   - type: python
     class: toolregistry_hub.bash_tool.BashTool
     namespace: bash
-    tags: [destructive, privileged]
 
   - type: python
     class: toolregistry_hub.cron_tool.CronTool
     namespace: cron
-    tags: [privileged]
 
   - type: python
     class: toolregistry_hub.calculator.Calculator
     namespace: calculator
-    tags: [read_only]
 
   - type: python
     class: toolregistry_hub.datetime_utils.DateTime
     namespace: datetime
-    tags: [read_only]
 
   - type: python
     class: toolregistry_hub.fetch.Fetch
     namespace: web
-    tags: [network, read_only]
 
   - type: python
     class: toolregistry_hub.file_ops.FileOps
     namespace: file_ops
-    tags: [file_system, destructive]
 
   - type: python
     class: toolregistry_hub.file_reader.FileReader
     namespace: reader
-    tags: [file_system, read_only]
 
   - type: python
     class: toolregistry_hub.file_search.FileSearch
     namespace: fs
-    tags: [file_system, read_only]
 
   - type: python
     class: toolregistry_hub.path_info.PathInfo
     namespace: fs
-    tags: [file_system, read_only]
 
   - type: python
     class: toolregistry_hub.think_tool.ThinkTool
     namespace: think
-    tags: [read_only]
 
   - type: python
     class: toolregistry_hub.board.tools.BoardTools
     namespace: board
-    tags: [file_system]
 
   - type: python
     class: toolregistry_hub.unit_converter.UnitConverter
     namespace: unit_converter
-    tags: [read_only]
 
   - type: python
     class: toolregistry_hub.weather.Weather
     namespace: weather
-    tags: [network, read_only]
 
   - type: python
     class: toolregistry_hub.polyseek_tool.WebSearch
     namespace: web
-    tags: [network, read_only]
 
   - type: python
     class: toolregistry_hub.academics.academic_search.AcademicSearch
     namespace: academics
-    tags: [network, read_only]

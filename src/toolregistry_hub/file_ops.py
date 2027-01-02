@@ -230,7 +230,7 @@ class FileOps:
 
     @staticmethod
     @tool_metadata(
-        tags={ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+        tags={ToolTag.READ_ONLY, ToolTag.FILE_SYSTEM},
         read_only_hint=True,
         destructive_hint=False,
         idempotent_hint=True,
@@ -391,7 +391,7 @@ class FileOps:
         tags={ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
         read_only_hint=False,
         destructive_hint=True,
-        idempotent_hint=True,
+        idempotent_hint=False,
         open_world_hint=False,
         title="Write File",
         extra={

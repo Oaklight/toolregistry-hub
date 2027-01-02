@@ -44,6 +44,11 @@ _DECLARATION = tool_metadata(
     destructive_hint=True,
     idempotent_hint=False,
     open_world_hint=True,
+    locality="local",
+    search_hint=(
+        "shell bash terminal command line pipeline script python heredoc "
+        "process execute background job"
+    ),
     title="Execute Shell Command",
     extra={
         "output_schema": {

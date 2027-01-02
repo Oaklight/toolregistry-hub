@@ -16,7 +16,7 @@ from ._metadata import tool_metadata
 
 tool_metadata(
     defer=True,
-    tags={ToolTag.NETWORK, ToolTag.READ_ONLY},
+    tags={ToolTag.READ_ONLY},
     read_only_hint=True,
     idempotent_hint=True,
     open_world_hint=False,
