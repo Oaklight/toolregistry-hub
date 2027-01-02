@@ -89,6 +89,8 @@ class FileReader:
             File content with line numbers in ``"N | content"`` format.
             Includes a metadata header with file path, total lines, the range
             actually read, and a continuation hint when more lines remain.
+            With ``max_bytes``, the hint appears only when at least one line
+            fits, so a pager never receives the same offset again.
 
         Raises:
             FileNotFoundError: If the file does not exist.
@@ -158,7 +160,7 @@ class FileReader:
         ]
         range_str = f"{offset}-{end}" if selected else "none"
         header = f"[{path}] lines {range_str} of {total_lines}"
-        if end < total_lines:
+        if selected and end < total_lines:
             header += f" (use offset={end + 1} to read more)"
         return header + "\n" + "\n".join(numbered)
 
