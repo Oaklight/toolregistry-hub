@@ -67,13 +67,14 @@ print(current_time)
 
 ### Optional Tool Extras
 
-`BashTool`, the file operations tools and the web search and academic search
-tools come from released packages available as optional extras (all are
-included in `toolregistry-hub[server]`):
+`BashTool`, the file operations tools, the web fetch tool and the web search
+and academic search tools come from released packages available as optional
+extras (all are included in `toolregistry-hub[server]`):
 
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool (bashtool>=0.4.0)
 pip install toolregistry-hub[filewright]   # FileOps (filewright>=0.13.0)
+pip install toolregistry-hub[fetch]        # Fetch (polyfetch>=0.1.0)
 pip install toolregistry-hub[polyseek]     # WebSearch and engines (polyseek>=0.17.0)
 pip install toolregistry-hub[academics]    # AcademicSearch (polyseek>=0.17.0)
 ```

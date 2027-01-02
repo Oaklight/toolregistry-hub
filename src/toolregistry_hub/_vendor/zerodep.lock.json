@@ -2,14 +2,6 @@
   "generated_by": "zerodep 2026.12.24",
   "lock_version": 1,
   "modules": {
-    "cdp": {
-      "files": {
-        "cdp.py": "063a2f763244ef49601f3c976ae39cd1090d96f49552a196b11be02df8a8f23e"
-      },
-      "requested": true,
-      "upstream_hash": "d9a31cd3ca5aa36ae67aead9e30ee6351f4180de68c1ba9676a1e77c4b9994ad",
-      "version": "0.3.1"
-    },
     "httpclient": {
       "files": {
         "httpclient.py": "e01907f2a6c161dfe554e0a4ffafcab9dcd800e3167cfe5cfd8d7c39993be39e"
@@ -17,14 +9,6 @@
       "requested": true,
       "upstream_hash": "3c0090f45870879ed7b5eeeb0e554cc28d13d7819b607a27d41e1cb6ce3da325",
       "version": "0.9.0"
-    },
-    "readability": {
-      "files": {
-        "readability.py": "4b8fe3c305a10af660610dfc059a17e821d4fbe0bab03b0e2dec1f6b350bf52c"
-      },
-      "requested": true,
-      "upstream_hash": "f37bcf6832e2de7735d901bace73c69cd5ef0a6f1b8b9d8837eac47bad425b3a",
-      "version": "0.2.1"
     },
     "scheduler": {
       "files": {
@@ -34,14 +18,6 @@
       "upstream_hash": "fe2d6d5a1037a99e48102f5e5d983e706decca2b1616de31d804d9ef333752ea",
       "version": "0.3.1"
     },
-    "soup": {
-      "files": {
-        "soup.py": "8502fb7760659daef949d3709898d55ce07a16e1c3124ca04dace856cdc5ec03"
-      },
-      "requested": true,
-      "upstream_hash": "231b1b9358007334445dd043d85e31a280a32e8b27bc671e4aaf9c39a9ecc372",
-      "version": "0.9.1"
-    },
     "structlog": {
       "files": {
         "structlog.py": "6340d09bd07480fc691a61a64b323ba8d736c2c8fa5596ae3b455ac3fffc9d93"
@@ -49,22 +25,6 @@
       "requested": true,
       "upstream_hash": "d2616b1a69fe42b1367d413888c69dd2026c00e58c36e1e83acda77fd3633ed6",
       "version": "0.3.0"
-    },
-    "useragent": {
-      "files": {
-        "useragent.py": "979d6e48e829b9fbc7e1c786985391b9ceaedbeb542ded33f1ab0e03d6b18d73"
-      },
-      "requested": true,
-      "upstream_hash": "a2cfc9d3b07bcf670a94477df013f4cc4006d422539b3e7750c479435e6759bd",
-      "version": "0.1.0"
-    },
-    "websocket": {
-      "files": {
-        "websocket.py": "bbb2aa6949d8966c44d05fb826208d10026cfd482c10ca31adaef8cba497ce53"
-      },
-      "requested": true,
-      "upstream_hash": "e9d94fb0dd6f402be5af0229f59fc07841053f9037e62b71b92112aa183953b8",
-      "version": "0.1.1"
     }
   },
   "source": {
