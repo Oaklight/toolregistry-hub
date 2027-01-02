@@ -46,6 +46,9 @@ dependencies = [
 bashtool = [
     "bashtool>=0.4.0",
 ]
+filewright = [
+    "filewright>=0.13.0",
+]
 polyseek = [
     "polyseek>=0.16.1",
 ]
@@ -75,6 +78,7 @@ server_core = [
     "toolregistry-server>=0.13.0",
     "toolregistry>=0.24.0",
     "toolregistry-hub[bashtool]",
+    "toolregistry-hub[filewright]",
     "toolregistry-hub[polyseek]",
 ]
 server_openapi = [

@@ -31,6 +31,11 @@ class TestFileOps:
     def _read(self, path: str | None = None) -> dict[str, str | bool]:
         return FileOps.read(path or self.test_file)
 
+    def test_backed_by_filewright(self):
+        import filewright
+
+        assert FileOps is filewright.FileOps
+
     # ── read ─────────────────────────────────────────────────────────────
 
     def test_read(self):

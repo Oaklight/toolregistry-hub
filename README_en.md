@@ -67,15 +67,17 @@ print(current_time)
 
 ### Optional Tool Extras
 
-`BashTool` and the web search tools come from released packages available as
-optional extras (both are included in `toolregistry-hub[server]`):
+`BashTool`, the file operations tools and the web search tools come from
+released packages available as optional extras (all are included in
+`toolregistry-hub[server]`):
 
 ```bash
-pip install toolregistry-hub[bashtool]   # BashTool (bashtool>=0.4.0)
-pip install toolregistry-hub[polyseek]   # WebSearch and engines (polyseek>=0.16.1)
+pip install toolregistry-hub[bashtool]     # BashTool (bashtool>=0.4.0)
+pip install toolregistry-hub[filewright]   # FileOps (filewright>=0.13.0)
+pip install toolregistry-hub[polyseek]     # WebSearch and engines (polyseek>=0.16.1)
 ```
 
-The bare `toolregistry-hub` install imports without either extra.
+The bare `toolregistry-hub` install imports without these extras.
 
 ## Docker
 
