@@ -80,6 +80,10 @@ class Fetch(_PolyfetchFetch):
         timeout: float = TIMEOUT_DEFAULT,
         proxy: str | None = None,
         strategy: StrategyName = "auto",
+        *,
+        offset: int = 0,
+        limit: int | None = None,
+        max_bytes: int | None = None,
     ) -> FetchResult:
         """Fetch and extract content from a given URL.
 
@@ -109,23 +113,55 @@ class Fetch(_PolyfetchFetch):
 
                 Available choices are narrowed at runtime; ``veilrender`` and
                 ``cdp`` appear only when configured.
+            offset: 0-based character offset into the extracted content.
+                Requires a ``polyfetch`` release with paging support.
+            limit: Maximum characters to return starting at ``offset``.
+            max_bytes: Hard cap on the UTF-8 bytes of the returned content.
 
         Returns:
             Structured result with content, strategy, quality, cache status,
-            elapsed time, and metadata.
+            elapsed time, and metadata.  Paging metadata (``offset``,
+            ``total_length``, ``content_length``, ``next_offset``,
+            ``has_more``, ``truncated``, ``max_bytes``, ``content_bytes``,
+            ``total_bytes``) is reported inside ``metadata``; call again with
+            ``offset=next_offset`` while ``has_more`` is true.
 
         Raises:
             FetchError: If every extraction strategy fails or the deadline
                 is exceeded before any content can be retrieved.
             FetchPolicyError: If the URL, the proxy or a redirect target is
                 refused by the outbound address policy.
+            ValueError: If offset/limit/max_bytes is invalid.
         """
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError(f"offset must be a non-negative integer, got {offset!r}")
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, int) or limit < 0
+        ):
+            raise ValueError(f"limit must be a non-negative integer, got {limit!r}")
+        if max_bytes is not None and (
+            isinstance(max_bytes, bool)
+            or not isinstance(max_bytes, int)
+            or max_bytes < 1
+        ):
+            raise ValueError(f"max_bytes must be a positive integer, got {max_bytes!r}")
+
+        # Forward paging arguments only when requested so older polyfetch
+        # releases without paging keep working for default calls.
+        extra: dict[str, Any] = {}
+        if offset:
+            extra["offset"] = offset
+        if limit is not None:
+            extra["limit"] = limit
+        if max_bytes is not None:
+            extra["max_bytes"] = max_bytes
         return _PolyfetchFetch.fetch(
             self,
             url,
             timeout=timeout,
             proxy=proxy,
             strategy=strategy,
+            **extra,
         )
 
 

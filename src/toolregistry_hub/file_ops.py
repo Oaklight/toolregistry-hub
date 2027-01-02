@@ -33,6 +33,8 @@ tool_metadata(
                 "is_symlink": {"type": "boolean"},
                 "real_path": {"type": "string"},
                 "content": {"type": "string"},
+                "total_lines": {"type": "integer"},
+                "next_offset": {"type": ["integer", "null"]},
             },
             "additionalProperties": True,
         }

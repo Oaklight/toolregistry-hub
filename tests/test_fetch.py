@@ -399,7 +399,15 @@ class TestFetchToolSurface:
         params = registry.get_tool("web-fetch_content").get_schema()["function"][
             "parameters"
         ]["properties"]
-        assert set(params) == {"url", "timeout", "proxy", "strategy"}
+        assert set(params) == {
+            "url",
+            "timeout",
+            "proxy",
+            "strategy",
+            "offset",
+            "limit",
+            "max_bytes",
+        }
         assert params["timeout"]["default"] == TIMEOUT_DEFAULT
         assert "cdp" not in params["strategy"]["enum"]
 

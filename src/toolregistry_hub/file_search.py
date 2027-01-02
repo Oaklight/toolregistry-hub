@@ -8,6 +8,7 @@ workflows.
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 from pathlib import Path
 from typing import Annotated, TypedDict
@@ -39,6 +40,229 @@ class GrepMatch(TypedDict):
     file: str
     line_number: int
     content: str
+
+
+class GrepPage(list[GrepMatch]):
+    """One page of grep matches plus paging metadata.
+
+    Behaves like a plain ``list[GrepMatch]``; paging metadata is exposed as
+    attributes and through :attr:`metadata`:
+
+    - ``offset``: 0-based index of the first match in this page.
+    - ``limit``: effective page size (``limit`` or legacy ``max_results``).
+    - ``returned``: number of matches in this page.
+    - ``next_offset``: offset for the next call, or ``None`` at the end.
+    - ``has_more``: whether more matches exist after this page.
+    - ``total``: total matches when known (currently ``None``).
+    - ``max_bytes``: byte cap applied, if any.
+    - ``byte_length``: UTF-8 byte length of the compact JSON array payload.
+    - ``truncated_bytes``: whether ``max_bytes`` cut or dropped rows.
+    """
+
+    def __init__(
+        self,
+        items: list[GrepMatch] | tuple[GrepMatch, ...] = (),
+        *,
+        offset: int = 0,
+        limit: int = 0,
+        next_offset: int | None = None,
+        has_more: bool = False,
+        total: int | None = None,
+        max_bytes: int | None = None,
+        byte_length: int = 0,
+        truncated_bytes: bool = False,
+    ) -> None:
+        super().__init__(items)
+        self.offset = offset
+        self.limit = limit
+        self.returned = len(self)
+        self.next_offset = next_offset
+        self.has_more = has_more
+        self.total = total
+        self.max_bytes = max_bytes
+        self.byte_length = byte_length
+        self.truncated_bytes = truncated_bytes
+
+    @property
+    def metadata(self) -> dict[str, object]:
+        """Paging metadata as a plain dict."""
+        return {
+            "offset": self.offset,
+            "limit": self.limit,
+            "returned": self.returned,
+            "next_offset": self.next_offset,
+            "has_more": self.has_more,
+            "total": self.total,
+            "max_bytes": self.max_bytes,
+            "byte_length": self.byte_length,
+            "truncated_bytes": self.truncated_bytes,
+        }
+
+
+_MIN_JSON_ARRAY_BYTES = 2
+
+
+def _validate_non_negative_int(value: object, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer, got {value!r}")
+    return value
+
+
+def _validate_max_bytes(value: int | None) -> int | None:
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or value < _MIN_JSON_ARRAY_BYTES
+    ):
+        raise ValueError(
+            f"max_bytes must be an integer >= {_MIN_JSON_ARRAY_BYTES}, got {value!r}"
+        )
+    return value
+
+
+def _json_byte_length(value: object) -> int:
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return len(text.encode("utf-8"))
+
+
+def _cut_utf8(text: str, cap: int) -> str:
+    raw = text.encode("utf-8")
+    if len(raw) <= cap:
+        return text
+    cut = raw[: max(cap, 0)]
+    while cut:
+        try:
+            return cut.decode("utf-8")
+        except UnicodeDecodeError:
+            cut = cut[:-1]
+    return ""
+
+
+def _fit_grep_rows(
+    rows: list[GrepMatch], max_bytes: int | None
+) -> tuple[list[GrepMatch], bool, int]:
+    """Cap a page of grep rows to *max_bytes* compact JSON bytes."""
+    if max_bytes is None:
+        payload = [dict(row) for row in rows]
+        return list(rows), False, _json_byte_length(payload)
+
+    kept: list[GrepMatch] = []
+    sizes = [_json_byte_length(dict(row)) for row in rows]
+    used = _MIN_JSON_ARRAY_BYTES
+    truncated = False
+    for index, row in enumerate(rows):
+        extra = sizes[index] + (1 if kept else 0)
+        if used + extra <= max_bytes:
+            kept.append(row)
+            used += extra
+            continue
+        truncated = True
+        if not kept:
+            skeleton = dict(row)
+            skeleton["content"] = ""
+            budget = max_bytes - _MIN_JSON_ARRAY_BYTES - _json_byte_length(skeleton)
+            content = row.get("content", "")
+            if budget > 0 and content:
+                trimmed = _cut_utf8(content, budget)
+                if trimmed:
+                    candidate = GrepMatch(
+                        file=row["file"],
+                        line_number=row["line_number"],
+                        content=trimmed,
+                    )
+                    row_size = _json_byte_length(dict(candidate))
+                    if _MIN_JSON_ARRAY_BYTES + row_size <= max_bytes:
+                        kept.append(candidate)
+                        used = _MIN_JSON_ARRAY_BYTES + row_size
+        break
+    return kept, truncated, used
+
+
+def _resolve_grep_paging(
+    offset: int,
+    limit: int | None,
+    max_results: int,
+    max_bytes: int | None,
+) -> tuple[int, int, int | None]:
+    """Validate grep paging arguments and return (offset, limit, max_bytes)."""
+    offset = _validate_non_negative_int(offset, "offset")
+    if limit is not None:
+        limit = _validate_non_negative_int(limit, "limit")
+    max_bytes = _validate_max_bytes(max_bytes)
+    effective_limit = limit if limit is not None else max_results
+    if (
+        isinstance(effective_limit, bool)
+        or not isinstance(effective_limit, int)
+        or effective_limit < 0
+    ):
+        raise ValueError(
+            f"limit must be a non-negative integer, got {effective_limit!r}"
+        )
+    return offset, min(effective_limit, _MAX_GREP_RESULTS), max_bytes
+
+
+def _collect_grep_matches(
+    target: Path,
+    regex: re.Pattern,
+    *,
+    recursive: bool,
+    file_pattern: str | None,
+    respect_gitignore: bool | None,
+    needed: int,
+) -> list[GrepMatch]:
+    """Collect up to *needed* matches from a file or directory tree."""
+    results: list[GrepMatch] = []
+    if target.is_file():
+        FileSearch._grep_file(target, regex, target.parent, results, needed)
+        return results
+    files = target.rglob("*") if recursive else target.iterdir()
+    ignore = FileSearch._gitignore(target, respect_gitignore)
+    for filepath in sorted(files):
+        if len(results) >= needed:
+            break
+        if not filepath.is_file():
+            continue
+        if ignore is not None and ignore.is_ignored(filepath):
+            continue
+        if file_pattern and not fnmatch.fnmatch(filepath.name, file_pattern):
+            continue
+        FileSearch._grep_file(filepath, regex, target, results, needed)
+    return results
+
+
+def _build_grep_page(
+    results: list[GrepMatch],
+    *,
+    offset: int,
+    limit: int,
+    max_bytes: int | None,
+) -> GrepPage:
+    """Slice one page from *results* and attach paging metadata."""
+    raw_page = list(results[offset : offset + limit])
+    has_more = len(results) > offset + len(raw_page)
+    kept, truncated_bytes, byte_length = _fit_grep_rows(raw_page, max_bytes)
+    if truncated_bytes:
+        if kept:
+            has_more = has_more or len(raw_page) > len(kept)
+            next_offset = offset + len(kept) if has_more else None
+        else:
+            has_more = False
+            next_offset = None
+    else:
+        next_offset = offset + len(kept) if has_more else None
+    return GrepPage(
+        kept,
+        offset=offset,
+        limit=limit,
+        next_offset=next_offset,
+        has_more=has_more,
+        total=None,
+        max_bytes=max_bytes,
+        byte_length=byte_length,
+        truncated_bytes=truncated_bytes,
+    )
 
 
 class FileSearch:
@@ -115,61 +339,93 @@ class FileSearch:
         file_pattern: str | None = None,
         max_results: int = 50,
         respect_gitignore: Annotated[bool | None, _RESPECT_GITIGNORE_DOC] = None,
-    ) -> list[GrepMatch]:
-        """Search file contents using regex.
+        offset: int = 0,
+        limit: int | None = None,
+        max_bytes: int | None = None,
+    ) -> GrepPage:
+        """Search file contents using regex with producer-side paging.
+
+        Matches are collected in file order and paged with ``offset`` and
+        ``limit`` (or the legacy ``max_results``).  The returned
+        :class:`GrepPage` is a ``list[GrepMatch]`` that also reports
+        ``next_offset``, ``has_more``, ``byte_length`` and
+        ``truncated_bytes``.  When a full page is returned
+        (``len(results) == limit``) or ``has_more`` is true, call again with
+        ``offset=next_offset``.
 
         Args:
             pattern: Regex pattern to search for.
             path: File or directory to search in. Defaults to current directory.
             recursive: Whether to search subdirectories. Defaults to True.
             file_pattern: Optional glob to filter files (e.g. ``"*.py"``).
-            max_results: Maximum number of match results to return.
-                Clamped to an internal cap of 200.
+            max_results: Legacy maximum number of match results per page.
+                Used when ``limit`` is omitted and clamped to 200.
             respect_gitignore: Skip files ignored by ``.gitignore``.  ``None``
                 (default) does so inside a git repository and does not outside
                 one; ``True`` always applies the rules found under *path*;
                 ``False`` disables the filter.  An explicitly named file is
                 always searched.
+            offset: 0-based index of the first match to return.
+            limit: Maximum matches in this page (non-negative; clamped to
+                200).  Overrides ``max_results`` when given; 0 returns an
+                empty page.
+            max_bytes: Optional hard cap on the UTF-8 byte length of the
+                returned compact JSON array (>= 2).  Trailing rows are
+                dropped, or the first row's ``content`` is trimmed to fit.
 
         Returns:
-            List of dicts, each with keys:
+            A :class:`GrepPage` of dicts, each with keys:
 
             - ``file`` (str): path relative to search root
             - ``line_number`` (int): 1-based line number
             - ``content`` (str): the matching line (stripped)
 
+            Paging metadata is available on ``offset``, ``limit``,
+            ``returned``, ``next_offset``, ``has_more``, ``total``,
+            ``max_bytes``, ``byte_length`` and ``truncated_bytes``.
+
         Raises:
             FileNotFoundError: If *path* does not exist.
             re.error: If *pattern* is not a valid regex.
+            ValueError: If offset/limit/max_bytes is invalid.
         """
+        offset, effective_limit, max_bytes = _resolve_grep_paging(
+            offset, limit, max_results, max_bytes
+        )
+
         target = Path(path).resolve()
         if not target.exists():
             raise FileNotFoundError(f"Path does not exist: {path}")
 
         regex = re.compile(pattern)
-        effective_max = min(max_results, _MAX_GREP_RESULTS)
-        results: list[GrepMatch] = []
+        if effective_limit == 0:
+            return GrepPage(
+                [],
+                offset=offset,
+                limit=0,
+                next_offset=None,
+                has_more=False,
+                total=None,
+                max_bytes=max_bytes,
+                byte_length=_json_byte_length([]),
+                truncated_bytes=False,
+            )
 
-        if target.is_file():
-            FileSearch._grep_file(target, regex, target.parent, results, effective_max)
-            return results
-
-        # Directory search
-        files = target.rglob("*") if recursive else target.iterdir()
-        ignore = FileSearch._gitignore(target, respect_gitignore)
-
-        for filepath in sorted(files):
-            if len(results) >= effective_max:
-                break
-            if not filepath.is_file():
-                continue
-            if ignore is not None and ignore.is_ignored(filepath):
-                continue
-            if file_pattern and not fnmatch.fnmatch(filepath.name, file_pattern):
-                continue
-            FileSearch._grep_file(filepath, regex, target, results, effective_max)
-
-        return results
+        # One extra match beyond the page tells us whether has_more is true.
+        results = _collect_grep_matches(
+            target,
+            regex,
+            recursive=recursive,
+            file_pattern=file_pattern,
+            respect_gitignore=respect_gitignore,
+            needed=offset + effective_limit + 1,
+        )
+        return _build_grep_page(
+            results,
+            offset=offset,
+            limit=effective_limit,
+            max_bytes=max_bytes,
+        )
 
     @staticmethod
     def _grep_file(
