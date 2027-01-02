@@ -66,16 +66,29 @@ print(current_time)
 
 ### 可选工具 extra
 
-`BashTool`、文件操作工具与网页搜索工具来自独立发布的包，以可选 extra 提供
-（全部包含在 `toolregistry-hub[server]` 中）：
+`BashTool`、文件操作工具以及网页搜索与学术搜索工具来自独立发布的包，以可选
+extra 提供（全部包含在 `toolregistry-hub[server]` 中）：
 
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool（bashtool>=0.4.0）
 pip install toolregistry-hub[filewright]   # FileOps（filewright>=0.13.0）
-pip install toolregistry-hub[polyseek]     # WebSearch 与搜索引擎（polyseek>=0.16.1）
+pip install toolregistry-hub[polyseek]     # WebSearch 与搜索引擎（polyseek>=0.17.0）
+pip install toolregistry-hub[academics]    # AcademicSearch（polyseek>=0.17.0）
 ```
 
 裸 `toolregistry-hub` 安装无需这些 extra 即可导入。
+
+### 服务端 extra
+
+```bash
+pip install toolregistry-hub[server]          # 全部工具 + OpenAPI 与 MCP 服务
+pip install toolregistry-hub[server-openapi]  # OpenAPI / 网关服务
+pip install toolregistry-hub[server-mcp]      # MCP 服务
+```
+
+`server-openapi` 与 `server-mcp` 是功能标记 extra：OpenAPI 与 MCP 服务运行在
+`toolregistry-server` 自带的原生实现上，这两个 extra 除 `toolregistry-server`
+外不安装任何第三方包。保留它们是为了让每种传输方式在依赖列表中清晰可见。
 
 ## Docker
 
