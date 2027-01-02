@@ -66,12 +66,13 @@ print(current_time)
 
 ### 可选工具 extra
 
-`BashTool`、文件操作工具以及网页搜索与学术搜索工具来自独立发布的包，以可选
-extra 提供（全部包含在 `toolregistry-hub[server]` 中）：
+`BashTool`、文件操作工具、网页获取工具以及网页搜索与学术搜索工具来自独立
+发布的包，以可选 extra 提供（全部包含在 `toolregistry-hub[server]` 中）：
 
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool（bashtool>=0.4.0）
 pip install toolregistry-hub[filewright]   # FileOps（filewright>=0.13.0）
+pip install toolregistry-hub[fetch]        # Fetch（polyfetch>=0.1.0）
 pip install toolregistry-hub[polyseek]     # WebSearch 与搜索引擎（polyseek>=0.17.0）
 pip install toolregistry-hub[academics]    # AcademicSearch（polyseek>=0.17.0）
 ```

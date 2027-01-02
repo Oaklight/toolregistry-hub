@@ -43,7 +43,7 @@ Registered tools and namespaces (from `src/toolregistry_hub/data/tools.yaml`):
 |-----------|-------|------|------------|
 | `datetime` | `DateTime` | READ_ONLY | **LIVE** (now only; convert_timezone deferred) |
 | `think` | `ThinkTool` | READ_ONLY | **LIVE** |
-| `web` | `Fetch` | NETWORK, READ_ONLY | **LIVE** (fetch_content only) |
+| `web` | `Fetch` (polyfetch) | NETWORK, READ_ONLY | **LIVE** (fetch_content only) |
 | `web` | `WebSearch` (unified) | NETWORK, READ_ONLY | **LIVE** (search only; list_engines deferred) |
 | `file_ops` | `FileOps` (filewright) | FILE_SYSTEM, per-method READ_ONLY/DESTRUCTIVE | **LIVE** (local profile only; disabled in remote) |
 | `calculator` | `Calculator` | READ_ONLY | deferred |
@@ -84,7 +84,7 @@ src/toolregistry_hub/
 │   └── fn_namespace.py      # Static-method detection helper
 ├── _vendor/                 # Vendored modules from zerodep (DO NOT EDIT)
 ├── websearch/               # Search providers (brave, tavily, searxng, etc.)
-├── calculator.py, datetime_utils.py, fetch.py, file_ops.py, ...
+├── calculator.py, datetime_utils.py, fetch.py (polyfetch wrapper), file_ops.py, ...
 └── version_check.py         # PyPI update checker
 
 tests/

@@ -49,6 +49,9 @@ bashtool = [
 filewright = [
     "filewright>=0.13.0",
 ]
+fetch = [
+    "polyfetch>=0.1.0",
+]
 polyseek = [
     "polyseek>=0.17.0",
 ]
@@ -84,6 +87,7 @@ server_core = [
     "toolregistry-hub[filewright]",
     "toolregistry-hub[polyseek]",
     "toolregistry-hub[academics]",
+    "toolregistry-hub[fetch]",
 ]
 server_openapi = [
     "toolregistry-hub[server_core]",

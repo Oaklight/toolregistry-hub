@@ -26,7 +26,6 @@ from .board import BoardStore, BoardTools
 from .calculator import BaseCalculator, Calculator
 from .cron_tool import CronTool
 from .datetime_utils import DateTime
-from .fetch import Fetch, FetchError
 from .file_reader import FileReader
 from .file_search import FileSearch
 from .path_info import PathInfo
@@ -36,6 +35,7 @@ from .unit_converter import UnitConverter
 if TYPE_CHECKING:
     from bashtool import BashTool
     from filewright import FileOps
+    from polyfetch import Fetch, FetchError
     from polyseek import (
         AcademicSearch,
         AcademicSearchBackendError,
@@ -49,11 +49,13 @@ if TYPE_CHECKING:
         TavilySearch,
     )
 
-#: Exports that live in the optional ``bashtool`` / ``filewright`` / ``polyseek``
-#: extras.
+#: Exports that live in the optional ``bashtool`` / ``filewright`` /
+#: ``polyseek`` / ``fetch`` extras.
 _OPTIONAL_EXPORTS: dict[str, tuple[str, str, str]] = {
     "BashTool": (".bash_tool", "BashTool", "bashtool"),
     "FileOps": (".file_ops", "FileOps", "filewright"),
+    "Fetch": (".fetch", "Fetch", "fetch"),
+    "FetchError": (".fetch", "FetchError", "fetch"),
     "AcademicSearch": (".academics", "AcademicSearch", "polyseek"),
     "AcademicSearchBackendError": (
         ".academics",
@@ -108,10 +110,10 @@ version = __version__  # I made mistake. But here kept for backward compatibilit
 def __getattr__(name: str) -> Any:
     """Import an optional tool export on first access.
 
-    The bare ``toolregistry-hub`` install does not include ``bashtool`` or
-    ``polyseek``; keeping these imports lazy keeps ``import toolregistry_hub``
-    working without the optional extras.  The academic search exports are
-    re-exported from ``polyseek`` as well.
+    The bare ``toolregistry-hub`` install does not include ``bashtool``,
+    ``filewright``, ``polyseek`` or ``polyfetch``; keeping these imports lazy
+    keeps ``import toolregistry_hub`` working without the optional extras.
+    The academic search exports are re-exported from ``polyseek`` as well.
     """
     target = _OPTIONAL_EXPORTS.get(name)
     if target is None:

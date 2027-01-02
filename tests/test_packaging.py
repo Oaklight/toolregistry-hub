@@ -7,6 +7,7 @@ which the package still supports, has no TOML parser, so the arrays are
 extracted as text there.
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -104,7 +105,7 @@ def test_board_entry_module_exists() -> None:
 
 
 def test_optional_tool_extras_are_defined() -> None:
-    """bashtool, filewright and polyseek are optional extras, not embedded sources."""
+    """bashtool, filewright, polyseek and fetch are optional extras."""
     assert any(
         requirement.startswith("bashtool>=0.4.0")
         for requirement in _extra_requirements("bashtool")
@@ -112,6 +113,10 @@ def test_optional_tool_extras_are_defined() -> None:
     assert any(
         requirement.startswith("filewright>=0.13.0")
         for requirement in _extra_requirements("filewright")
+    )
+    assert any(
+        requirement.startswith("polyfetch>=0.1.0")
+        for requirement in _extra_requirements("fetch")
     )
     assert any(
         requirement.startswith("polyseek>=0.17.0")
@@ -130,6 +135,7 @@ def test_server_extras_include_the_optional_tool_packages() -> None:
     assert "toolregistry-hub[filewright]" in requirements, requirements
     assert "toolregistry-hub[polyseek]" in requirements, requirements
     assert "toolregistry-hub[academics]" in requirements, requirements
+    assert "toolregistry-hub[fetch]" in requirements, requirements
     server = _extra_requirements("server")
     assert "toolregistry-hub[server_openapi]" in server
     assert "toolregistry-hub[server_mcp]" in server
@@ -148,14 +154,19 @@ def test_no_git_submodule_metadata_covers_the_wheel() -> None:
 
 
 def test_bare_install_imports_without_optional_tool_extras() -> None:
-    """``import toolregistry_hub`` must not need bashtool, filewright or polyseek."""
+    """``import toolregistry_hub`` must not need any optional tool package."""
     script = """
 import importlib.abc
 import sys
 
 class BlockOptional(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path, target=None):
-        if fullname.split(".")[0] in {"bashtool", "filewright", "polyseek"}:
+        if fullname.split(".")[0] in {
+            "bashtool",
+            "filewright",
+            "polyseek",
+            "polyfetch",
+        }:
             raise ModuleNotFoundError(f"blocked optional package {fullname}")
         return None
 
@@ -187,6 +198,18 @@ except ImportError as exc:
     assert "polyseek" in str(exc), str(exc)
 else:
     raise AssertionError("AcademicSearch should require the polyseek extra")
+try:
+    toolregistry_hub.Fetch
+except ImportError as exc:
+    assert "fetch" in str(exc), str(exc)
+else:
+    raise AssertionError("Fetch should require the fetch extra")
+try:
+    toolregistry_hub.FetchError
+except ImportError as exc:
+    assert "fetch" in str(exc), str(exc)
+else:
+    raise AssertionError("FetchError should require the fetch extra")
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
@@ -196,3 +219,14 @@ else:
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_vendor_directory_matches_the_lock() -> None:
+    """Only modules locked as vendored remain in ``_vendor``."""
+    vendor = ROOT / "src" / "toolregistry_hub" / "_vendor"
+    lock = json.loads((vendor / "zerodep.lock.json").read_text(encoding="utf-8"))
+    locked = set(lock["modules"])
+    files = {path.stem for path in vendor.glob("*.py") if path.name != "__init__.py"}
+    assert files == locked == {"httpclient", "scheduler", "structlog"}
+    for module, entry in lock["modules"].items():
+        assert set(entry["files"]) == {f"{module}.py"}
