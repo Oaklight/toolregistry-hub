@@ -58,14 +58,6 @@
       "upstream_hash": "a2cfc9d3b07bcf670a94477df013f4cc4006d422539b3e7750c479435e6759bd",
       "version": "0.1.0"
     },
-    "validate": {
-      "files": {
-        "validate.py": "d1d08edb3fd7b0441ead44b8a75607a7914f984a83ec80c16d94dcf5aabe0e15"
-      },
-      "requested": true,
-      "upstream_hash": "77e8f097941779d6231dfe5466aa5ded8e6d764a5982b3c8d0a8d63a5b7e2713",
-      "version": "0.7.1"
-    },
     "websocket": {
       "files": {
         "websocket.py": "bbb2aa6949d8966c44d05fb826208d10026cfd482c10ca31adaef8cba497ce53"
