@@ -22,6 +22,16 @@ author: Oaklight
 
 ### 变更
 
+- **网页获取改由 `polyfetch` 提供**：移除内嵌的 `Fetch` 实现，
+  `toolregistry_hub.fetch` 现在是 `polyfetch.Fetch` 的薄边界封装。
+  `web-fetch_content` 工具名、签名（`url`、`timeout`、`proxy`、`strategy`）、
+  结果 schema、配置项（Jina API 密钥、CDP 与 VeilRender 设置、URL 缓存、出站
+  策略、响应大小上限）与元数据（标签、hints、标题、输出 schema、
+  `locality="remote"`）保持不变。新增 `fetch` extra（依赖
+  `polyfetch>=0.1.0`），`server_core` 包含 `toolregistry-hub[fetch]`，
+  `Fetch`/`FetchError` 改为惰性加载，裸安装无需 `polyfetch` 也能导入。Hub
+  不注册 `polyfetch` 额外的 `web-fetch` 或 `web-list_formats` 工具：预设仍只
+  暴露 `web-fetch_content`。
 - **学术搜索迁入 `polyseek`**：`toolregistry_hub.academics` 现在是薄封装，从
   `polyseek` 再导出 `AcademicSearch`、`ArxivSearch`、`OpenAlexSearch`、
   `PaperResult` 与 `AcademicSearchBackendError`；重复的 OpenAlex/arXiv 引擎与
@@ -50,6 +60,11 @@ author: Oaklight
 
 ### 移除
 
+- **不再使用的内置获取模块**：Hub 与
+  `_vendor/zerodep.lock.json` 中移除 `_vendor/cdp.py`、
+  `_vendor/websocket.py`、`_vendor/readability.py`、`_vendor/soup.py` 与
+  `_vendor/useragent.py`；保留 `httpclient`、`structlog` 与 `scheduler`，
+  分别供天气/版本检查、日志与 cron 调度使用。
 - **内嵌的 `bashtool` / `polyseek` 源码与 shim**：移除 `.gitmodules`、`src/toolregistry_hub/bashtool/_core`、`src/toolregistry_hub/polyseek/_core`、`toolregistry_hub.bashtool` 与 `toolregistry_hub.polyseek` 挂载包、MANIFEST/package-data/CI 中的 submodule 处理，以及重复的 `tests/polyseek` 测试套件。请直接使用 `bashtool` 与 `polyseek`；Hub 保留 `toolregistry_hub.bash_tool` 与 `toolregistry_hub.polyseek_tool` 用于工具注册。
 - **`todolist-update`** 与 `TodoList` 工具类：由 `board` 命名空间取代。旧工具不保存任何状态，每次调用都会覆盖整张列表。依赖 `todolist-update` 的提示词与客户端属于破坏性变更；状态词汇仍作为输入别名保留（`planned` → `todo`、`pending` → `in_progress`、`completed` → `done`、`canceled` → `cancelled`）。
 

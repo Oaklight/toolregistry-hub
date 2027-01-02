@@ -23,7 +23,8 @@ pip install toolregistry-hub[server_openapi]
 pip install toolregistry-hub[server_mcp]
 ```
 
-服务器 extra 包含可选工具包（`bashtool`、`filewright` 与 `polyseek`，后者现在也提供学术搜索）。
+服务器 extra 包含可选工具包（`bashtool`、`filewright`、提供网页获取的
+`polyfetch` 与 `polyseek`，后者也提供学术搜索）。
 
 ## 启动服务器
 

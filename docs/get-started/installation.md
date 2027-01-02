@@ -45,13 +45,15 @@ uvicorn），因为 Hub 的 `openapi` 命令通过 gateway 的 ASGI 后端提供
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool（bashtool>=0.4.0）
 pip install toolregistry-hub[filewright]   # FileOps（filewright>=0.13.0）
+pip install toolregistry-hub[fetch]        # Fetch（polyfetch>=0.1.0）
 pip install toolregistry-hub[polyseek]     # WebSearch 与各搜索引擎（polyseek>=0.17.0）
 pip install toolregistry-hub[academics]    # AcademicSearch 与学术搜索引擎（polyseek>=0.17.0）
 ```
 
 `polyseek` 同时提供网络搜索与学术搜索；`academics` extra 是同一依赖的别名。
-裸 `toolregistry-hub` 安装无需这些包即可导入；访问 `BashTool`、`FileOps` 或
-搜索/学术搜索类时会抛出指明所需 extra 的 `ImportError`。
+`polyfetch` 提供网页获取。裸 `toolregistry-hub` 安装无需这些包即可导入；
+访问 `BashTool`、`FileOps`、`Fetch` 或搜索/学术搜索类时会抛出指明所需
+extra 的 `ImportError`。
 
 ## Docker
 

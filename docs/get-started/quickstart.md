@@ -14,8 +14,9 @@ author: Oaklight
 
 请先完成 [安装](installation.md)。
 
-裸安装已包含 Calculator、DateTime、FileSearch 与 Fetch。
-`BashTool` 需要 `pip install toolregistry-hub[bashtool]`，`FileOps` 需要
+裸安装已包含 Calculator、DateTime 与 FileSearch。`Fetch` 需要
+`pip install toolregistry-hub[fetch]`，`BashTool` 需要
+`pip install toolregistry-hub[bashtool]`，`FileOps` 需要
 `pip install toolregistry-hub[filewright]`，网络搜索与学术搜索需要
 `pip install toolregistry-hub[polyseek]`（或 `[academics]`；全部包含在
 `toolregistry-hub[server]` 中）。

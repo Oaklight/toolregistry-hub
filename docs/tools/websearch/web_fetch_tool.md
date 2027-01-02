@@ -8,6 +8,16 @@ author: Oaklight
 
 # 网页获取工具
 
+!!! note "由 polyfetch 提供"
+    获取功能的实现位于独立包
+    [`polyfetch`](https://github.com/Oaklight/polyfetch)
+    （`polyfetch>=0.1.0`）。请通过 `pip install toolregistry-hub[fetch]` 安装
+    （`toolregistry-hub[server]` 已包含）。裸安装无需它即可导入，执行
+    `from toolregistry_hub import Fetch` 时会抛出指明所需 extra 的
+    `ImportError`。Hub 保持 `web-fetch_content` 工具名、签名、输出 schema 与
+    元数据不变，并再导出 `Fetch` 与 `FetchError`；独立包提供的 `fetch()`
+    格式参数与 `list_formats` 不会在 Hub 中注册为额外工具。
+
 网页获取工具提供从 URL 智能提取网页内容的功能。它采用多级策略链 — Cloudflare 内容协商、Readability 提取、zerodep soup 解析、VeilRender 远程浏览器、CDP 浏览器渲染和 Jina Reader API — 并结合**内容质量评估**和**智能回退**机制，从网页中提取干净、可读的内容，同时处理各种网站结构和格式，包括 JavaScript 密集型的单页应用（SPA）。
 
 ## 概览
@@ -22,7 +32,7 @@ Fetch 类提供强大的网页内容提取功能：
 - **内容质量评估**：检测 SPA 空壳页面和内容不足的情况，自动触发回退
 - **智能回退与低质量恢复**：如果 Jina Reader 也失败，返回本地低质量内容作为最后手段（有总比没有好）
 - **内容清理**：移除导航、广告和不必要的元素
-- **用户代理轮换**：通过内置的 zerodep useragent 模块使用真实的浏览器用户代理
+- **用户代理轮换**：通过 polyfetch 内置的 useragent 模块使用真实的浏览器用户代理
 - **超时处理**：可配置的超时（默认 30 秒）和代理支持
 - **错误恢复**：优雅处理网络错误和不可访问的内容
 
