@@ -30,6 +30,7 @@ import os
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import NoReturn
 
@@ -54,28 +55,35 @@ DETACHED_HUB_WARNING = (
     "for full support."
 )
 
-#: ``local-hub`` options that consume the token that follows them (server 0.9.0).
-_LOCAL_HUB_VALUE_OPTIONS = frozenset(
-    {
-        "--backend",
-        "--client-concurrency",
-        "--concurrency-timeout",
-        "--config",
-        "--env",
-        "--host",
-        "--idle-timeout",
-        "--keys-db",
-        "--max-body-size",
-        "--name",
-        "--port",
-        "--profile",
-        "--regex-timeout",
-        "--server-url",
-        "--socket",
-        "--timeout",
-        "--tokens",
-    }
-)
+
+@lru_cache(maxsize=1)
+def _local_hub_value_options() -> frozenset[str]:
+    """Return the ``local-hub`` options that consume the following token.
+
+    The set comes from the installed ``toolregistry-server`` CLI parser, so a
+    new gateway or server option is covered without updating a hand-written
+    table here.  Actions that take no value (``store_true``,
+    ``BooleanOptionalAction``, ...) have ``nargs == 0``.
+    """
+    import argparse
+    import importlib
+
+    server_cli = importlib.import_module("toolregistry_server.cli")
+    parser = server_cli.CLI().create_parser()
+    local_hub = None
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            local_hub = action.choices.get("local-hub")
+            break
+    if local_hub is None:
+        return frozenset()
+    return frozenset(
+        option
+        for action in local_hub._actions
+        if action.nargs != 0
+        for option in action.option_strings
+    )
+
 
 #: Actions ``local-hub`` accepts; the first one wins as the positional.
 _LOCAL_HUB_ACTIONS = ("run", "ensure", "stop", "status")
@@ -264,7 +272,7 @@ def _local_hub_action(rest: Sequence[str]) -> str:
     index = 0
     while index < len(rest):
         token = rest[index]
-        if token in _LOCAL_HUB_VALUE_OPTIONS:
+        if token in _local_hub_value_options():
             index += 2
         elif token.startswith("-"):
             index += 1

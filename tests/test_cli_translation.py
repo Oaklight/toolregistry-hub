@@ -357,6 +357,29 @@ class TestDetachedHubWarning:
             (["local-hub", "--name", "ensure"], False),
             (["local-hub", "--idle-timeout", "ensure"], False),
             (["local-hub", "--keys-db", "ensure"], False),
+            (["local-hub", "--admin-token", "ensure"], False),
+            (["local-hub", "--admin-token-file", "ensure"], False),
+            (["local-hub", "--openapi-path", "ensure"], False),
+            (["local-hub", "--mcp-path", "ensure"], False),
+            (["local-hub", "--sse-path", "ensure"], False),
+            (["local-hub", "--admin-path", "ensure"], False),
+            (["local-hub", "--regex-budget", "ensure"], False),
+            (["local-hub", "--tools-list-ttl-ms", "ensure"], False),
+            (["local-hub", "--tools-list-cache-scope", "ensure"], False),
+            (["local-hub", "--stream-max-body-size", "ensure"], False),
+            (["local-hub", "--connectivity", "ensure"], False),
+            (["local-hub", "--cf-token", "ensure"], False),
+            (["local-hub", "--cf-token-file", "ensure"], False),
+            (["local-hub", "--cf-hostname", "ensure"], False),
+            (["local-hub", "--cf-timeout", "ensure"], False),
+            (["local-hub", "--cf-proxy", "ensure"], False),
+            (["local-hub", "--cloudflared-bin", "ensure"], False),
+            (["local-hub", "--reverse-listen", "ensure"], False),
+            (["local-hub", "--public-origin", "ensure"], False),
+            (["local-hub", "--admin-token", "tok", "ensure"], True),
+            (["local-hub", "--admin-token", "run", "ensure"], True),
+            (["local-hub", "--admin-token=ensure"], False),
+            (["local-hub", "--json", "ensure"], True),
             (["hub-shim"], True),
             (["hub-shim", "--no-spawn"], False),
             (["openapi"], False),
@@ -387,3 +410,27 @@ class TestDetachedHubWarning:
         lines = [line for line in capsys.readouterr().err.splitlines() if line]
         assert len(lines) == 1
         assert lines[0] == f"toolregistry-hub: warning: {cli.DETACHED_HUB_WARNING}"
+
+    def test_value_options_match_the_server_parser(self):
+        """A new server option must not be read as the local-hub action."""
+        import argparse
+
+        from toolregistry_server.cli import CLI as ServerCLI
+
+        parser = ServerCLI().create_parser()
+        local_hub = None
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                local_hub = action.choices["local-hub"]
+                break
+        assert local_hub is not None
+        expected = {
+            option
+            for action in local_hub._actions
+            if action.nargs != 0
+            for option in action.option_strings
+        }
+        assert cli._local_hub_value_options() == expected
+        for option in expected:
+            assert cli._local_hub_action([option, "ensure"]) == "run"
+            assert cli._local_hub_action([option, "value", "ensure"]) == "ensure"
