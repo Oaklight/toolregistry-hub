@@ -12,11 +12,11 @@
     },
     "httpclient": {
       "files": {
-        "httpclient.py": "cf32ef215821dd58fa881d806debe0a3a21db64230ece060bf180b2dc0b37145"
+        "httpclient.py": "e01907f2a6c161dfe554e0a4ffafcab9dcd800e3167cfe5cfd8d7c39993be39e"
       },
       "requested": true,
-      "upstream_hash": "d4717a888cfc2ffd9f047308888146e7fd5f49bb5505bfc42ca28baf5431d538",
-      "version": "0.8.3"
+      "upstream_hash": "3c0090f45870879ed7b5eeeb0e554cc28d13d7819b607a27d41e1cb6ce3da325",
+      "version": "0.9.0"
     },
     "readability": {
       "files": {
@@ -68,7 +68,7 @@
     }
   },
   "source": {
-    "ref": "v2026.12.24",
+    "ref": "v2027.1.1",
     "repo": "Oaklight/zerodep"
   }
 }
