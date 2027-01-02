@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # ToolRegistry Hub server image, built on the toolregistry-server base image.
-ARG SERVER_VERSION=0.13.0
+ARG SERVER_VERSION=0.14.0
 FROM oaklight/toolregistry-server:${SERVER_VERSION}
 
 # PyPI configuration

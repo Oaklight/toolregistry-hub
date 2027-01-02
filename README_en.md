@@ -98,7 +98,7 @@ kept so each transport stays visible in the dependency list.
 
 Pre-built images are published on Docker Hub as
 [`oaklight/toolregistry-hub-server`](https://hub.docker.com/r/oaklight/toolregistry-hub-server)
-and are built on `oaklight/toolregistry-server:0.13.0`. One gateway process
+and are built on `oaklight/toolregistry-server:0.14.0`. One gateway process
 serves OpenAPI (`/openapi`), MCP streamable HTTP (`/mcp`), MCP SSE (`/sse`)
 and the opt-in admin panel (`/admin`) on port 8000:
 

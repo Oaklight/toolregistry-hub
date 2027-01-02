@@ -95,7 +95,7 @@ pip install toolregistry-hub[server-mcp]      # MCP 服务
 
 预构建镜像发布在 Docker Hub：
 [`oaklight/toolregistry-hub-server`](https://hub.docker.com/r/oaklight/toolregistry-hub-server)，
-基于 `oaklight/toolregistry-server:0.13.0` 构建。单个网关进程在端口 8000 上
+基于 `oaklight/toolregistry-server:0.14.0` 构建。单个网关进程在端口 8000 上
 提供 OpenAPI（`/openapi`）、MCP streamable HTTP（`/mcp`）、MCP SSE（`/sse`）
 以及可选的管理面板（`/admin`）：
 

@@ -67,7 +67,7 @@ python -m build --wheel
 docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
 ```
 
-可用 `--build-arg SERVER_VERSION=0.13.0` 选择基镜像版本，用 `PACKAGE_VERSION`
+可用 `--build-arg SERVER_VERSION=0.14.0` 选择基镜像版本，用 `PACKAGE_VERSION`
 从 PyPI 安装指定版本，或用 `LOCAL_WHEEL` 安装 `dist/` 中的 wheel。开发构建：
 `docker compose -f docker/compose.dev.yaml up`。
 

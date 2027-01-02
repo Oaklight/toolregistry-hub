@@ -3,7 +3,7 @@
 The Hub no longer implements its own parser or dispatch.  This module turns
 the Hub command line into the equivalent ``toolregistry-server`` command
 line, resolves the tool preset, extracts the Hub-only flags, and runs
-:class:`toolregistry_server.cli.CLI` with a :class:`HubApp`.
+:class:`toolregistry_server.cli.CLI` with the Hub application wrapper.
 
 Command mapping:
 
@@ -37,7 +37,7 @@ from typing import NoReturn
 from toolregistry_server.cli import CLI
 
 from .. import __version__
-from .app import HubApp
+from .app import create_app
 from .registry import _discover_config_path, default_preset_path
 
 #: Environment variable naming the launcher that started a resident hub.
@@ -110,11 +110,11 @@ _CONFIG_COMMANDS = ("openapi", "mcp", "gateway", "local-hub", "hub-shim")
 class HubOptions:
     """Hub-only flags, removed from the argv forwarded to the server."""
 
-    enable_discovery: bool = True
-    """Whether to register the tool-discovery helpers."""
+    enable_discovery: bool | None = None
+    """Override ``ToolConfig.tool_discovery``; ``None`` uses the config."""
 
-    enable_think: bool = True
-    """Whether to inject ``toolcall_reason`` into tool schemas."""
+    enable_think: bool | None = None
+    """Override ``ToolConfig.think_augment``; ``None`` uses the config."""
 
     no_banner: bool = False
     """Whether the user asked to suppress the Hub banner."""
@@ -332,12 +332,15 @@ commands:
   admin       Serve the admin panel and the kanban tab in its own process
 
 hub options (accepted before or after the command):
-  --tool-discovery             Enable tool discovery (default)
+  --tool-discovery             Enable tool discovery (preset default)
   --no-tool-discovery          Disable tool discovery
-  --think-augment              Enable think-augmented calling (default)
+  --think-augment              Enable think-augmented calling (preset default)
   --no-think-augment           Disable think-augmented calling
   --no-banner                  Do not print the Hub banner
   --version, -V                Show the Hub version
+
+The discovery and think flags override the config file's tool_discovery and
+think_augment fields for this process.  When omitted, the config file decides.
 
 Run 'toolregistry-hub <command> --help' for the options of a command.
 """
@@ -456,7 +459,7 @@ def main(args: list[str] | None = None) -> NoReturn | int | None:
 
     _warn_about_detached_hub(command, rest)
 
-    app = HubApp(
+    app = create_app(
         enable_discovery=options.enable_discovery,
         enable_think=options.enable_think,
     )

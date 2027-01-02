@@ -7,6 +7,12 @@
 # Users can override it entirely by passing --config / TOOLS_CONFIG env var
 # or placing their own tools.yaml in the current directory.
 #
+# Registry-level settings applied by toolregistry-server:
+#   think_augment:  inject toolcall_reason into tool schemas
+#   tool_discovery: enable progressive tool disclosure and pin its mode on
+think_augment: true
+tool_discovery: true
+#
 # Supported fields per tool entry:
 #   type:      python | mcp | openapi
 #   class:     fully-qualified class path (python type)

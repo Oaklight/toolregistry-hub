@@ -1,18 +1,21 @@
 """Central tool registry for ToolRegistry Hub.
 
-This module holds the Hub preset and the single registration path:
+This module holds the Hub preset and the registration helpers used by
+``toolregistry-hub admin``, library callers and tests:
 
-- ``data/tools.yaml``: the default tool list, shipped inside the package
-  and loaded unless an explicit or discovered config file replaces it
+- ``data/tools.yaml``: the default tool list and registry policy
+  (``think_augment: true``, ``tool_discovery: true``), shipped inside the
+  package and loaded unless an explicit or discovered config file replaces it
 - ``@tool_metadata`` (core): tags, ``defer``, hints and output schemas
   declared on the tool methods themselves
-- ``configurable_hook``: post-register hook that auto-disables unconfigured
-  tools
+- ``toolregistry_server.apply_registry_config``: applies the config's
+  registry-level settings and installs the generic ``unconfigured_tool_hook``
+  that auto-disables providers reporting ``_is_configured() == False``
 
 Registration is owned by the server's runtime source manager, the same path
 ``toolregistry-server`` uses: it applies the preset (or the config file) and
-records each source's tools.  The Hub keeps no watcher and no source diff of
-its own, and no override pass: the core applies each method's declaration
+records each source's tools.  The Hub keeps no watcher, no source diff and no
+provider-specific hook of its own: the core applies each method's declaration
 when it builds the tool.
 
 Deployment-context filtering (``--profile``) is handled by
@@ -29,34 +32,8 @@ from toolregistry import ToolRegistry
 from toolregistry.config import ToolConfig
 
 from .._vendor.structlog import get_logger
-from ..utils.configurable import Configurable
 
 logger = get_logger()
-
-
-def configurable_hook(name: str, tool: object, registry: ToolRegistry) -> str | None:
-    """Post-registration hook: auto-disable tools that fail ``_is_configured()``.
-
-    Args:
-        name: The tool name just registered.
-        tool: The ``Tool`` object (carries the bound instance via ``.callable.__self__``).
-        registry: The registry the tool was added to.
-
-    Returns:
-        A disable reason string if the tool is not configured, else ``None``.
-    """
-    callable_ = getattr(tool, "callable", None)
-    instance = getattr(callable_, "__self__", None)
-    if instance is None:
-        return None
-    if isinstance(instance, Configurable) and not instance._is_configured():
-        required_envs: list[str] = getattr(instance, "_required_envs", [])
-        return (
-            f"Missing env: {', '.join(required_envs)}"
-            if required_envs
-            else "Not configured"
-        )
-    return None
 
 
 def _discover_config_path() -> str | None:
@@ -139,41 +116,58 @@ def _resolve_config(
     return load_default_preset()
 
 
-def _pin_discovery(registry: ToolRegistry, enabled: bool) -> None:
-    """Keep discovery off when it was not requested.
+def _with_registry_overrides(
+    config: ToolConfig,
+    *,
+    enable_discovery: bool | None = None,
+    enable_think: bool | None = None,
+) -> ToolConfig:
+    """Return *config* with explicit launcher flag overrides applied.
 
-    Core 0.20 runs discovery in "auto" mode by default: the first deferred
-    tool registered later (for example by a source-manager diff) starts
-    discovery and adds ``discover_tools`` / ``call_deferred``.  That
-    contradicts the flag, and the registration happens inside a change
-    callback, which can mutate ``_tools`` while a mutation is iterating it.
+    ``None`` leaves the corresponding ``ToolConfig`` field unchanged, so the
+    config file (or the packaged preset) decides the setting.
+
+    Args:
+        config: Parsed tool config.
+        enable_discovery: Override for ``tool_discovery``.
+        enable_think: Override for ``think_augment``.
+
+    Returns:
+        The config with the given fields replaced.
     """
-    if enabled:
-        return
-    set_discovery_mode = getattr(registry, "set_tool_discovery_mode", None)
-    if callable(set_discovery_mode):
-        set_discovery_mode("off")
+    overrides: dict[str, bool] = {}
+    if enable_discovery is not None:
+        overrides["tool_discovery"] = enable_discovery
+    if enable_think is not None:
+        overrides["think_augment"] = enable_think
+    if not overrides:
+        return config
+    return dataclasses.replace(config, **overrides)
 
 
 def build_hub_registry(
     tools_config_path: str | None = None,
-    enable_discovery: bool = True,
-    enable_think: bool = True,
+    enable_discovery: bool | None = None,
+    enable_think: bool | None = None,
     profile: str | None = None,
     write_config: bool = True,
 ) -> tuple[ToolRegistry, Any]:
     """Build the Hub registry and its runtime source manager.
 
+    Registry-level settings (``think_augment`` and ``tool_discovery``) come
+    from the config file; the explicit arguments override those fields when
+    given.  The server's ``apply_registry_config`` applies them and installs
+    the generic ``unconfigured_tool_hook``, so no Hub-specific hook is added.
     The server's :class:`SourceManager` owns registration: it applies the
-    preset (or the config file) and records each source's tools.  Method
-    declarations reach the tools through the core decorator, so no Hub
-    callback is needed.
+    preset (or the config file) and records each source's tools.
 
     Args:
         tools_config_path: Path to a JSONC/YAML config file, or ``None`` for
             auto-discovery (``TOOLS_CONFIG`` env var / ``tools.jsonc``).
-        enable_discovery: Register ``discover_tools`` and mark deferred tools.
-        enable_think: Inject ``toolcall_reason`` into tool schemas.
+        enable_discovery: Override ``tool_discovery``.  ``None`` keeps the
+            config file's value (the packaged preset sets ``true``).
+        enable_think: Override ``think_augment``.  ``None`` keeps the config
+            file's value (the packaged preset sets ``true``).
         profile: Deployment profile for tag-based filtering.
         write_config: Persist runtime source changes back to the config file.
 
@@ -182,14 +176,18 @@ def build_hub_registry(
         so runtime source changes and the config watcher reach the live
         registry; callers that only need the tools ignore it.
     """
-    from toolregistry_server import apply_profile
+    from toolregistry_server import apply_profile, apply_registry_config
     from toolregistry_server.source_manager import SourceManager
 
     config = _resolve_config(tools_config_path)
+    effective = _with_registry_overrides(
+        config,
+        enable_discovery=enable_discovery,
+        enable_think=enable_think,
+    )
 
-    registry = ToolRegistry(name="hub", think_augment=enable_think)
-    _pin_discovery(registry, enable_discovery)
-    registry.add_post_register_hook(configurable_hook)
+    registry = ToolRegistry(name="hub")
+    apply_registry_config(registry, effective)
 
     manager = SourceManager(
         registry,
@@ -205,16 +203,13 @@ def build_hub_registry(
         # filter; later diffs are filtered by the manager itself.
         apply_profile(registry, profile)
 
-    if enable_discovery:
-        registry.enable_tool_discovery()
-
     return registry, manager
 
 
 def build_registry(
     tools_config_path: str | None = None,
-    enable_discovery: bool = True,
-    enable_think: bool = True,
+    enable_discovery: bool | None = None,
+    enable_think: bool | None = None,
     profile: str | None = None,
     write_config: bool = True,
 ) -> ToolRegistry:
@@ -225,8 +220,8 @@ def build_registry(
 
     Args:
         tools_config_path: Path to a JSONC/YAML config file, or ``None``.
-        enable_discovery: Register ``discover_tools`` and mark deferred tools.
-        enable_think: Inject ``toolcall_reason`` into tool schemas.
+        enable_discovery: Override ``tool_discovery``; ``None`` uses config.
+        enable_think: Override ``think_augment``; ``None`` uses config.
         profile: Deployment profile for tag-based filtering.
         write_config: Persist runtime source changes back to the config file.
 

@@ -191,6 +191,12 @@ class TestHubFlags:
         assert options.enable_discovery is True
         assert options.enable_think is True
 
+    def test_unset_flags_defer_to_the_config(self):
+        options = cli.HubOptions()
+
+        assert options.enable_discovery is None
+        assert options.enable_think is None
+
     def test_gateway_admin_flags_are_forwarded(self):
         """The gateway owns the admin panel; its flags pass through."""
         options = cli.HubOptions()
@@ -242,6 +248,15 @@ class TestMain:
         app = calls["app"]
         assert app.enable_think is False
         assert app.enable_discovery is False
+
+    def test_unset_hub_flags_leave_config_in_control(self, monkeypatch):
+        calls = self._fake_cli(monkeypatch)
+
+        cli.main(["mcp"])
+
+        app = calls["app"]
+        assert app.enable_think is None
+        assert app.enable_discovery is None
         assert calls["args"][1:] == [
             "mcp",
             "--transport",

@@ -1,32 +1,33 @@
-"""Hub server application — subclass of toolregistry_server.App.
+"""Hub server application wrapper around :class:`toolregistry_server.App`.
 
-Overrides :meth:`prepare_registry` to build the Hub registry from the preset
-through the server's runtime source manager.  Everything else — serving the
-gateway, the config watcher, runtime source changes — is the server's.
-
-The Hub-only policy flags (``--tool-discovery`` and ``--think-augment``)
-are parsed by the launcher and carried on the app, so the server command
-line never sees them.  The admin panel is the gateway's own frontend:
-pass ``--admin --admin-token-file PATH`` to ``openapi``, ``mcp`` (HTTP) or
-``gateway``; the launcher forwards those flags unchanged.
+The Hub no longer owns registry policy.  The packaged preset
+(``data/tools.yaml``) sets ``think_augment`` and ``tool_discovery``, and
+``toolregistry_server`` applies them together with the generic
+``unconfigured_tool_hook``.  This module only supplies the Hub identity, keeps
+the packaged preset memory-only, and maps the Hub launcher flags
+(``--tool-discovery`` / ``--think-augment``) onto those config fields for the
+current process.  Everything else — serving the gateway, the config watcher,
+runtime source changes — is the server's.
 
 Example::
 
-    from toolregistry_hub.server.app import HubApp
-    app = HubApp()
+    from toolregistry_hub.server.app import create_app
+    app = create_app()
     app.serve_gateway(host="0.0.0.0", port=8000)
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from toolregistry_server import ServerIdentity
+from toolregistry_server import ServerIdentity, apply_registry_config
 from toolregistry_server.app import App
 
 from .. import __version__
 from .banner import BANNER_ART
-from .registry import build_hub_registry
+from .registry import _with_registry_overrides, default_preset_path
 
 if TYPE_CHECKING:
     from toolregistry import ToolRegistry
@@ -39,88 +40,96 @@ HUB_IDENTITY = ServerIdentity(
 )
 
 
-class HubApp(App):
-    """Hub-specific server application.
+class HubServerApp(App):
+    """Server application with the Hub identity and launcher flag overrides.
 
     Args:
         identity: Server identity to use instead of the Hub default.
-        enable_discovery: Register the tool-discovery helpers.
-        enable_think: Inject ``toolcall_reason`` into tool schemas.
+        enable_discovery: Override ``ToolConfig.tool_discovery`` for this
+            process.  ``None`` keeps the value from the config file.
+        enable_think: Override ``ToolConfig.think_augment`` for this process.
+            ``None`` keeps the value from the config file.
     """
 
     def __init__(
         self,
         identity: ServerIdentity | None = None,
         *,
-        enable_discovery: bool = True,
-        enable_think: bool = True,
+        enable_discovery: bool | None = None,
+        enable_think: bool | None = None,
     ) -> None:
         super().__init__(identity=identity or HUB_IDENTITY)
         self.enable_discovery = enable_discovery
         self.enable_think = enable_think
 
     def prepare_registry(self, **kwargs) -> ToolRegistry:
-        """Build the Hub registry through the server's source manager.
+        """Build the registry through the server, then apply Hub overrides.
 
-        The server dispatch passes ``config_path``; the Hub keeps accepting
-        ``tools_config_path`` for callers that predate that name.  With
-        neither, :func:`build_hub_registry` falls back to discovery and then
-        to the packaged preset.
-
-        ``--config-reload`` is not read here: :meth:`App.create_gateway`
-        passes the same kwargs to :meth:`App._attach_source_manager`, which
-        starts the server's ``ConfigWatcher`` on the manager returned below.
-        Using ``App.serve``/``App.create_gateway`` therefore needs no Hub
-        watcher or diff code.
-
-        Gateway admin flags (``admin_enabled``, ``admin_token``,
-        ``admin_token_file``, ...) arrive in ``kwargs`` and are consumed by
-        :class:`toolregistry_server.gateway.GatewayAdapter`, not here.
+        The server loads ``config_path``, builds the registry, applies the
+        config's ``think_augment`` / ``tool_discovery`` settings and installs
+        ``unconfigured_tool_hook``.  A path that names the packaged preset is
+        made memory-only after the load, and non-``None`` constructor flags
+        override the config fields on the returned registry.
 
         Keyword Args:
             config_path: Path to the tool config, as the server dispatch
                 names it.
-            tools_config_path: Alias for *config_path*.
-            enable_discovery: Enable BM25 tool discovery.  Defaults to the
-                app's constructor value.
-            enable_think: Enable think-augmented function calling.  Defaults
-                to the app's constructor value.
             profile: Deployment profile for tag-based filtering.
             config_reload: Watch the config file and apply edits to the live
                 registry.  Read by the server, not here.
             write_config: Persist runtime source changes back to the config
                 file.
+            Other keyword arguments are consumed by the server ``App``.
         """
-        tools_config_path = kwargs.get("tools_config_path") or kwargs.get("config_path")
-        registry, manager = build_hub_registry(
-            tools_config_path=tools_config_path,
-            enable_discovery=kwargs.get("enable_discovery", self.enable_discovery),
-            enable_think=kwargs.get("enable_think", self.enable_think),
-            profile=kwargs.get("profile"),
-            write_config=kwargs.get("write_config", True),
-        )
-        self.source_manager = manager
+        registry = super().prepare_registry(**kwargs)
+        manager = self.source_manager
+        if manager is None:
+            return registry
+
+        config = manager.config
+        config_path = kwargs.get("config_path")
+        if (
+            config_path
+            and Path(config_path).resolve() == default_preset_path().resolve()
+        ):
+            # The packaged preset is read-only: keep runtime source changes in
+            # memory instead of rewriting a file inside the installed package.
+            config = replace(config, source="")
+            manager.config = config
+            manager.config_path = None
+
+        if self.enable_discovery is not None or self.enable_think is not None:
+            apply_registry_config(
+                registry,
+                _with_registry_overrides(
+                    config,
+                    enable_discovery=self.enable_discovery,
+                    enable_think=self.enable_think,
+                ),
+            )
         return registry
 
 
-# Module-level convenience (lazy-init default HubApp)
+def create_app(
+    *,
+    identity: ServerIdentity | None = None,
+    enable_discovery: bool | None = None,
+    enable_think: bool | None = None,
+) -> HubServerApp:
+    """Return a Hub server application.
 
-_app: HubApp | None = None
+    Args:
+        identity: Server identity to use instead of the Hub default.
+        enable_discovery: Override ``ToolConfig.tool_discovery`` for this
+            process.  ``None`` keeps the value from the config file.
+        enable_think: Override ``ToolConfig.think_augment`` for this process.
+            ``None`` keeps the value from the config file.
 
-
-def _get_default_app() -> HubApp:
-    """Return the shared default HubApp, creating it on first use."""
-    global _app
-    if _app is None:
-        _app = HubApp()
-    return _app
-
-
-def serve_openapi(**kwargs) -> None:
-    """Build registry and start an OpenAPI server."""
-    _get_default_app().serve_openapi(**kwargs)
-
-
-def serve_mcp(**kwargs) -> None:
-    """Build registry and start an MCP server."""
-    _get_default_app().serve_mcp(**kwargs)
+    Returns:
+        A configured :class:`HubServerApp`.
+    """
+    return HubServerApp(
+        identity=identity,
+        enable_discovery=enable_discovery,
+        enable_think=enable_think,
+    )
