@@ -44,12 +44,15 @@ include the optional tool packages described below.
 Two tools come from separately released packages and are optional extras:
 
 ```bash
-pip install toolregistry-hub[bashtool]   # BashTool (bashtool>=0.4.0)
-pip install toolregistry-hub[polyseek]   # WebSearch and engines (polyseek>=0.16.1)
+pip install toolregistry-hub[bashtool]    # BashTool (bashtool>=0.4.0)
+pip install toolregistry-hub[polyseek]    # WebSearch and engines (polyseek>=0.17.0)
+pip install toolregistry-hub[academics]   # AcademicSearch and engines (polyseek>=0.17.0)
 ```
 
-The bare `toolregistry-hub` install imports without either extra; accessing
-`BashTool` or a search class then raises an `ImportError` naming the extra.
+`polyseek` owns both web search and academic search; the `academics` extra is
+an alias for the same dependency. The bare `toolregistry-hub` install imports
+without either package; accessing `BashTool` or a search/academic-search class
+then raises an `ImportError` naming the extra.
 
 ## Docker
 

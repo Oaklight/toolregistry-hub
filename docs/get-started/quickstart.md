@@ -15,9 +15,9 @@ This page gets you from zero to working code in under a minute. For the full too
 Make sure you have [installed toolregistry-hub](installation.md) first.
 
 The bare install covers Calculator, DateTime, FileOps, FileSearch and Fetch.
-`BashTool` needs `pip install toolregistry-hub[bashtool]`, and web search
-needs `pip install toolregistry-hub[polyseek]` (both are included in
-`toolregistry-hub[server]`).
+`BashTool` needs `pip install toolregistry-hub[bashtool]`, and web or academic
+search needs `pip install toolregistry-hub[polyseek]` (or `[academics]`; both
+are included in `toolregistry-hub[server]`).
 
 ## Try It
 
@@ -66,6 +66,17 @@ ws = WebSearch()
 results = ws.search("Python 3.12 new features", max_results=3)
 for r in results:
     print(f"{r.title}: {r.url}")
+```
+
+### Academic Search
+
+```python
+from polyseek import AcademicSearch
+
+academic = AcademicSearch()
+papers = academic.search("transformer attention mechanism", engine="auto", count=5)
+for paper in papers:
+    print(f"{paper.title} — {paper.url}")
 ```
 
 !!! note "API Keys"

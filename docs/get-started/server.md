@@ -23,6 +23,9 @@ pip install toolregistry-hub[server_openapi]
 pip install toolregistry-hub[server_mcp]
 ```
 
+The server extras include the optional tool packages (`bashtool` and
+`polyseek`, which now also provides academic search).
+
 ## Start the server
 
 ### OpenAPI

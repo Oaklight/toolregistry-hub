@@ -32,7 +32,8 @@ If neither is set, the server runs without authentication.
 | `CDP_ENDPOINT` | Fetch (CDP Rendering) | Optional WebSocket URL of a CDP-compatible browser (e.g., `ws://localhost:9222`) |
 | `VEILRENDER_ENDPOINT` | Fetch (VeilRender) | Optional base URL of a VeilRender remote browser service (e.g., `http://localhost:3000`) |
 | `VEILRENDER_TOKEN` | Fetch (VeilRender) | Optional bearer token for VeilRender authentication. Omit if your instance has no auth. |
-| `OPENALEX_MAILTO` | Academic Search (OpenAlex) | Email for polite pool (recommended for higher rate limits) |
+| `OPENALEX_API_KEY` | Academic Search (OpenAlex, polyseek) | Optional API key for a 10x higher daily budget |
+| `OPENALEX_MAILTO` | Academic Search (OpenAlex, polyseek) | Email for polite pool (recommended for higher rate limits) |
 | `GITHUB_TOKEN` | GitHub Search | Personal access token(s) for higher rate limits; comma-separated for rotation |
 | `ARCTIC_SHIFT_URL` | Reddit Search | Arctic Shift API base URL (default: public instance) |
 
@@ -45,7 +46,7 @@ If neither is set, the server runs without authentication.
 | `TOOLS_CONFIG` | Path to a `tools.jsonc` configuration file (alternative to `--config` CLI flag) |
 | `TOOLREGISTRY_LOCAL_HUB_COMMAND` | Command the launcher sets (`toolregistry-hub`) so a server that reads it starts a detached hub through the Hub launcher. toolregistry-server 0.13.0 reads it; older servers ignore it and the launcher warns. The foreground `local-hub run` is unaffected |
 | `TOOLREGISTRY_HUB_KEY` | Client key a `hub-shim` presents when no `--key-file` is given |
-| `ACADEMIC_SEARCH_PRIORITY` | Comma-separated academic engine priority (default: `openalex,arxiv`) |
+| `ACADEMIC_SEARCH_PRIORITY` | Comma-separated academic engine priority read by polyseek's academic search (default: `openalex,arxiv`) |
 
 ## Auto-Disable Behavior
 

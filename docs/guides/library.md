@@ -19,11 +19,13 @@ ToolRegistry Hub is first and foremost a **Python library**. Every tool can be i
     | **Latency** | Direct function call | HTTP / stdio round-trip |
     | **Dependencies** | Minimal (mostly stdlib) | FastAPI, uvicorn, or MCP SDK |
 
-`BashTool` is provided by the optional `bashtool` extra and `WebSearch` / the
-search engines by the optional `polyseek` extra; install
-`toolregistry-hub[bashtool]` and `toolregistry-hub[polyseek]` (both are
+`BashTool` is provided by the optional `bashtool` extra; `WebSearch`, the web
+search engines, `AcademicSearch`, and the academic engines by the optional
+`polyseek` extra (also available as the `academics` extra). Install
+`toolregistry-hub[bashtool]` and `toolregistry-hub[polyseek]` (all are
 included in `toolregistry-hub[server]`). The bare install imports without
-them.
+them; the `toolregistry_hub.academics` imports stay available as thin
+re-exports of `polyseek`.
 
 !!! tip "New here?"
     See [Installation](../get-started/installation.md) and [Quick Start](../get-started/quickstart.md) first.
@@ -102,7 +104,7 @@ print(result)
 
 BashTool has a built-in deny list that blocks dangerous commands (`rm -rf /`, `sudo`, fork bombs, etc.). See the [Bash Tool](../tools/bash_tool.md) page for the full security model.
 
-### Web Search & Fetch
+### Web Search & Academic Search
 
 ```python
 from toolregistry_hub import Fetch, BraveSearch, TavilySearch
@@ -131,6 +133,15 @@ engines = ws.list_engines()
 results = BraveSearch().search("Python 3.12 new features", max_results=5)
 for r in results:
     print(f"{r.title}: {r.url}")
+
+# Academic paper search (OpenAlex and arXiv, from the same polyseek package)
+from polyseek import AcademicSearch
+
+academic = AcademicSearch()
+papers = academic.search("transformer attention mechanism", engine="auto", count=5)
+for paper in papers:
+    print(f"{paper.title} — {paper.url}")
+academic.list_engines()
 ```
 
 ### Scheduling
