@@ -69,7 +69,7 @@ python -m build --wheel
 docker build -f docker/Dockerfile -t oaklight/toolregistry-hub-server:latest .
 ```
 
-Use `--build-arg SERVER_VERSION=0.13.0` to choose the base server image,
+Use `--build-arg SERVER_VERSION=0.14.0` to choose the base server image,
 `PACKAGE_VERSION` to install a release from PyPI, or `LOCAL_WHEEL` to install
 a wheel from `dist/`. Dev builds: `docker compose -f docker/compose.dev.yaml up`.
 

@@ -76,7 +76,7 @@ jobs:
       - name: Run tests
         run: python -m pytest tests/ -v --tb=short
 
-  # The dependency floor is core 0.24.0.  This job installs core master, which
+  # The dependency floor is core 0.25.0.  This job installs core master, which
   # is ahead of that floor, and runs the registry tests against it.  A failure
   # here means the next core release would break the Hub preset or its
   # declarations.
@@ -103,7 +103,7 @@ jobs:
       - name: Run registry tests
         run: python -m pytest tests/test_registry.py -q
 
-  # The floors are server 0.13.0 and core 0.24.0, both released on PyPI.  This
+  # The floors are server 0.14.0 and core 0.25.0, both released on PyPI.  This
   # job installs those exact versions, from PyPI only, so the launcher path is
   # exercised the way a user gets it; the pins keep a later release from
   # replacing the artifacts under test.
@@ -123,11 +123,11 @@ jobs:
       - name: Install the released server
         run: |
           python -m pip install --upgrade pip
-          pip install "toolregistry-server==0.13.0"
+          pip install "toolregistry-server==0.14.0"
 
       - name: Install the Hub and test dependencies
         run: |
-          pip install -e ".[dev,server]" "toolregistry-server==0.13.0" "toolregistry==0.24.0"
+          pip install -e ".[dev,server]" "toolregistry-server==0.14.0" "toolregistry==0.25.0"
           python -c "import importlib.metadata as m; print('toolregistry', m.version('toolregistry')); print('toolregistry-server', m.version('toolregistry-server'))"
 
       - name: Run launcher and metadata tests

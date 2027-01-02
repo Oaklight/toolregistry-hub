@@ -16,8 +16,8 @@ execution, etc.) exposed via OpenAPI or MCP servers.
 
 Entry point: `toolregistry-hub` launcher (defined in `pyproject.toml`).  It
 resolves the tool preset, strips the Hub-only flags, translates the command
-to its `toolregistry-server` equivalent, and runs the server CLI with
-`HubApp`.
+to its `toolregistry-server` equivalent, and runs the server CLI with the Hub
+application wrapper (server `App` identity plus launcher flag overrides).
 
 ## Architecture
 
@@ -28,10 +28,12 @@ same path `toolregistry-server` uses:
    `tools.jsonc`/`tools.yaml` in the working directory, or the packaged
    preset `data/tools.yaml` when neither exists
 2. Import each tool class listed under `tools:`
-3. Auto-disable tools that fail `Configurable._is_configured()` (missing API keys)
+3. Apply registry-level `think_augment` and `tool_discovery` from the config
+   and install the server's generic `unconfigured_tool_hook`, which
+   auto-disables tools whose provider fails `_is_configured()` (missing API
+   keys)
 4. Apply per-tool metadata overrides from the config file
 5. Apply `--profile` tag filtering
-6. Enable progressive tool discovery if `enable_discovery=True`
 
 Tags, `defer`, execution hints and output schemas are declared on the tool
 methods with the core `@tool_metadata` decorator; the core applies them when
@@ -74,8 +76,8 @@ src/toolregistry_hub/
 ├── __init__.py              # Package exports, __version__
 ├── server/
 │   ├── cli.py               # Launcher: Hub argv -> toolregistry-server CLI
-│   ├── registry.py          # build_registry() — registration + auto-disable
-│   ├── app.py               # HubApp — toolregistry_server.App subclass
+│   ├── registry.py          # build_registry() — preset + server config policy
+│   ├── app.py               # Hub server App wrapper (identity, flag overrides)
 │   ├── admin_cli.py         # `toolregistry-hub admin` panel and its bearer token
 │   └── banner.py            # Startup banner art
 ├── utils/

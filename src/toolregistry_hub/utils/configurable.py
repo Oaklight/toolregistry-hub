@@ -1,8 +1,9 @@
 """Configurable protocol for tool classes.
 
 This module defines a protocol for classes that can report their
-configuration readiness. Used by ``build_registry()`` to determine
-whether to auto-disable a tool.
+configuration readiness.  ``toolregistry-server``'s generic
+``unconfigured_tool_hook`` uses the same ``_is_configured()`` method to
+auto-disable an unconfigured tool.
 """
 
 from typing import Protocol, runtime_checkable
@@ -15,8 +16,9 @@ class Configurable(Protocol):
     Any class implementing ``_is_configured()`` automatically satisfies this
     protocol — no explicit inheritance required (structural subtyping).
 
-    Used by ``build_registry()`` to determine whether to auto-disable a tool
-    when its required configuration (API keys, URLs, etc.) is missing.
+    Used by ``toolregistry-server``'s generic ``unconfigured_tool_hook`` to
+    auto-disable a tool when its required configuration (API keys, URLs,
+    etc.) is missing.
 
     Note:
         The method is prefixed with ``_`` to indicate it's an internal method
