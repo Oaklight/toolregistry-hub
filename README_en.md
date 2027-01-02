@@ -67,17 +67,31 @@ print(current_time)
 
 ### Optional Tool Extras
 
-`BashTool`, the file operations tools and the web search tools come from
-released packages available as optional extras (all are included in
-`toolregistry-hub[server]`):
+`BashTool`, the file operations tools and the web search and academic search
+tools come from released packages available as optional extras (all are
+included in `toolregistry-hub[server]`):
 
 ```bash
 pip install toolregistry-hub[bashtool]     # BashTool (bashtool>=0.4.0)
 pip install toolregistry-hub[filewright]   # FileOps (filewright>=0.13.0)
-pip install toolregistry-hub[polyseek]     # WebSearch and engines (polyseek>=0.16.1)
+pip install toolregistry-hub[polyseek]     # WebSearch and engines (polyseek>=0.17.0)
+pip install toolregistry-hub[academics]    # AcademicSearch (polyseek>=0.17.0)
 ```
 
 The bare `toolregistry-hub` install imports without these extras.
+
+### Server Extras
+
+```bash
+pip install toolregistry-hub[server]          # all tools + OpenAPI and MCP servers
+pip install toolregistry-hub[server-openapi]  # OpenAPI / gateway server
+pip install toolregistry-hub[server-mcp]      # MCP server
+```
+
+`server-openapi` and `server-mcp` are feature-marker extras: the OpenAPI and
+MCP servers run on `toolregistry-server`'s vendored native implementations, so
+they install no third-party packages beyond `toolregistry-server`. They are
+kept so each transport stays visible in the dependency list.
 
 ## Docker
 
