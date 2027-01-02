@@ -228,6 +228,22 @@ class TestToolMetadataAndDiscovery(unittest.TestCase):
             tool = fileops_tools[name]
             self.assertIn(ToolTag.FILE_SYSTEM, tool.metadata.tags)
             self.assertIn(ToolTag.DESTRUCTIVE, tool.metadata.tags)
+        for name in (
+            "file_ops-apply_patch",
+            "file_ops-write_chunk",
+            "file_ops-copy",
+            "file_ops-move",
+            "file_ops-delete",
+        ):
+            tool = fileops_tools[name]
+            self.assertIn(ToolTag.FILE_SYSTEM, tool.metadata.tags)
+            self.assertIn(ToolTag.DESTRUCTIVE, tool.metadata.tags)
+            self.assertNotIn(ToolTag.READ_ONLY, tool.metadata.tags)
+        for name in ("file_ops-stat", "file_ops-read_chunk"):
+            tool = fileops_tools[name]
+            self.assertIn(ToolTag.FILE_SYSTEM, tool.metadata.tags)
+            self.assertIn(ToolTag.READ_ONLY, tool.metadata.tags)
+            self.assertNotIn(ToolTag.DESTRUCTIVE, tool.metadata.tags)
 
     def test_read_only_tools_never_carry_destructive_tag(self):
         """A tool declared read-only must not also carry the DESTRUCTIVE tag."""
@@ -253,6 +269,13 @@ class TestToolMetadataAndDiscovery(unittest.TestCase):
             "file_ops-read": {ToolTag.READ_ONLY, ToolTag.FILE_SYSTEM},
             "file_ops-edit": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
             "file_ops-write": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-apply_patch": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-stat": {ToolTag.READ_ONLY, ToolTag.FILE_SYSTEM},
+            "file_ops-read_chunk": {ToolTag.READ_ONLY, ToolTag.FILE_SYSTEM},
+            "file_ops-write_chunk": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-copy": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-move": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
+            "file_ops-delete": {ToolTag.DESTRUCTIVE, ToolTag.FILE_SYSTEM},
             "bash-execute": {ToolTag.DESTRUCTIVE, ToolTag.PRIVILEGED},
             "cron-list": {ToolTag.READ_ONLY},
             "cron-create": {ToolTag.PRIVILEGED},
@@ -326,6 +349,22 @@ class TestToolMetadataAndDiscovery(unittest.TestCase):
                     tool.metadata.defer,
                     f"Tool in namespace {tool.namespace} should be deferred",
                 )
+        for name in (
+            "file_ops-stat",
+            "file_ops-read_chunk",
+            "file_ops-write_chunk",
+            "file_ops-copy",
+            "file_ops-move",
+            "file_ops-delete",
+        ):
+            self.assertTrue(reg._tools[name].metadata.defer, name)
+        for name in (
+            "file_ops-read",
+            "file_ops-edit",
+            "file_ops-write",
+            "file_ops-apply_patch",
+        ):
+            self.assertFalse(reg._tools[name].metadata.defer, name)
 
     def test_primary_tools_not_deferred(self):
         """Test that primary tools (always visible to LLM) are not deferred."""
@@ -556,6 +595,26 @@ class TestToolAnnotations(unittest.TestCase):
         edit = self._tool("file_ops-edit").execution_hints
         self.assertIs(edit["read_only_hint"], False)
         self.assertIs(edit["destructive_hint"], True)
+
+        for name in (
+            "file_ops-apply_patch",
+            "file_ops-write_chunk",
+            "file_ops-copy",
+            "file_ops-move",
+            "file_ops-delete",
+        ):
+            hints = self._tool(name).execution_hints
+            self.assertIs(hints["read_only_hint"], False, name)
+            self.assertIs(hints["destructive_hint"], True, name)
+            self.assertIs(hints["idempotent_hint"], False, name)
+            self.assertIs(hints["open_world_hint"], False, name)
+
+        for name in ("file_ops-stat", "file_ops-read_chunk"):
+            hints = self._tool(name).execution_hints
+            self.assertIs(hints["read_only_hint"], True, name)
+            self.assertIs(hints["destructive_hint"], False, name)
+            self.assertIs(hints["idempotent_hint"], True, name)
+            self.assertIs(hints["open_world_hint"], False, name)
 
         # Reading a file is not destructive, even though the namespace is.
         read = self._tool("file_ops-read").execution_hints

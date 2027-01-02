@@ -45,7 +45,7 @@ Registered tools and namespaces (from `src/toolregistry_hub/data/tools.yaml`):
 | `think` | `ThinkTool` | READ_ONLY | **LIVE** |
 | `web` | `Fetch` | NETWORK, READ_ONLY | **LIVE** (fetch_content only) |
 | `web` | `WebSearch` (unified) | NETWORK, READ_ONLY | **LIVE** (search only; list_engines deferred) |
-| `file_ops` | `FileOps` | FILE_SYSTEM, DESTRUCTIVE | **LIVE** (local profile only; disabled in remote) |
+| `file_ops` | `FileOps` (filewright) | FILE_SYSTEM, per-method READ_ONLY/DESTRUCTIVE | **LIVE** (local profile only; disabled in remote) |
 | `calculator` | `Calculator` | READ_ONLY | deferred |
 | `weather` | `Weather` | NETWORK, READ_ONLY | deferred |
 | `reader` | `FileReader` | FILE_SYSTEM, READ_ONLY | deferred |

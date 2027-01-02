@@ -104,10 +104,14 @@ def test_board_entry_module_exists() -> None:
 
 
 def test_optional_tool_extras_are_defined() -> None:
-    """bashtool and polyseek are optional extras, not embedded sources."""
+    """bashtool, filewright and polyseek are optional extras, not embedded sources."""
     assert any(
         requirement.startswith("bashtool>=0.4.0")
         for requirement in _extra_requirements("bashtool")
+    )
+    assert any(
+        requirement.startswith("filewright>=0.13.0")
+        for requirement in _extra_requirements("filewright")
     )
     assert any(
         requirement.startswith("polyseek>=0.16.1")
@@ -119,6 +123,7 @@ def test_server_extras_include_the_optional_tool_packages() -> None:
     """The default server install still has every tool in the preset."""
     requirements = _extra_requirements("server_core")
     assert "toolregistry-hub[bashtool]" in requirements, requirements
+    assert "toolregistry-hub[filewright]" in requirements, requirements
     assert "toolregistry-hub[polyseek]" in requirements, requirements
     server = _extra_requirements("server")
     assert "toolregistry-hub[server_openapi]" in server
@@ -138,14 +143,14 @@ def test_no_git_submodule_metadata_covers_the_wheel() -> None:
 
 
 def test_bare_install_imports_without_optional_tool_extras() -> None:
-    """``import toolregistry_hub`` must not need bashtool or polyseek."""
+    """``import toolregistry_hub`` must not need bashtool, filewright or polyseek."""
     script = """
 import importlib.abc
 import sys
 
 class BlockOptional(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path, target=None):
-        if fullname.split(".")[0] in {"bashtool", "polyseek"}:
+        if fullname.split(".")[0] in {"bashtool", "filewright", "polyseek"}:
             raise ModuleNotFoundError(f"blocked optional package {fullname}")
         return None
 
@@ -159,6 +164,12 @@ except ImportError as exc:
     assert "bashtool" in str(exc), str(exc)
 else:
     raise AssertionError("BashTool should require the bashtool extra")
+try:
+    toolregistry_hub.FileOps
+except ImportError as exc:
+    assert "filewright" in str(exc), str(exc)
+else:
+    raise AssertionError("FileOps should require the filewright extra")
 try:
     toolregistry_hub.BraveSearch
 except ImportError as exc:

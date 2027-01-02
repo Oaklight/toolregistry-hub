@@ -34,7 +34,6 @@ from .calculator import BaseCalculator, Calculator
 from .cron_tool import CronTool
 from .datetime_utils import DateTime
 from .fetch import Fetch, FetchError
-from .file_ops import FileOps
 from .file_reader import FileReader
 from .file_search import FileSearch
 from .path_info import PathInfo
@@ -43,6 +42,7 @@ from .unit_converter import UnitConverter
 
 if TYPE_CHECKING:
     from bashtool import BashTool
+    from filewright import FileOps
     from polyseek import (
         BraveSearch,
         SearchResult,
@@ -51,9 +51,11 @@ if TYPE_CHECKING:
         TavilySearch,
     )
 
-#: Exports that live in the optional ``bashtool`` / ``polyseek`` extras.
+#: Exports that live in the optional ``bashtool`` / ``filewright`` / ``polyseek``
+#: extras.
 _OPTIONAL_EXPORTS: dict[str, tuple[str, str, str]] = {
     "BashTool": (".bash_tool", "BashTool", "bashtool"),
+    "FileOps": (".file_ops", "FileOps", "filewright"),
     "BraveSearch": ("polyseek", "BraveSearch", "polyseek"),
     "SearchResult": ("polyseek", "SearchResult", "polyseek"),
     "SearXNGSearch": ("polyseek", "SearXNGSearch", "polyseek"),
