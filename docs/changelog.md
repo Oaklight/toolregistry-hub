@@ -34,6 +34,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `polyseek` extra floor is raised to 0.17.0, `server_core` includes
   `toolregistry-hub[academics]`, and the academic exports load lazily so the
   bare install still imports without `polyseek`.
+- **File operations now come from `filewright`**: the embedded `FileOps`
+  implementation is removed and `toolregistry_hub.file_ops` wraps
+  `filewright.FileOps`, installed through the new `filewright` extra
+  (`filewright>=0.13.0`, included in `server_core`). The Hub attaches its
+  tags, execution hints and output schemas at the boundary;
+  `file_ops-read`/`edit`/`write` keep their names, signatures, schemas and
+  hints, while the remaining `filewright.FileOps` methods add
+  `file_ops-apply_patch`, `file_ops-stat`, `file_ops-read_chunk`,
+  `file_ops-write_chunk`, `file_ops-copy`, `file_ops-move` and
+  `file_ops-delete` under the same namespace (the six chunked, stat and
+  management tools are deferred, and every tool carries `file_system`, so
+  `--profile remote` still disables the whole namespace). `FileOps` now loads
+  lazily and raises an `ImportError` naming the extra on a bare install.
 - **toolregistry-server 0.13 and toolregistry 0.24**: the dependency floor is now `toolregistry-server>=0.13.0` and `toolregistry>=0.24.0` (including the `server_core`, `server_openapi` and `server_mcp` extras). The launcher uses the server's gateway and CLI; deprecated core import paths (`toolregistry.netpolicy`, `toolregistry.parameter_models`) were replaced with their canonical modules.
 - **Gateway admin panel replaces `--admin-port`**: the Hub-only `--admin-port` flag and the `HubApp` admin startup are gone. The admin panel is the gateway frontend: pass `--admin --admin-token-file PATH` (or `--admin-token TOKEN`) to `openapi`, an HTTP `mcp` transport, or `gateway`; it is served at `/admin` on the same port. The standalone `toolregistry-hub admin` command with the Kanban tab is unchanged. This is a breaking change for commands that relied on `--admin-port`.
 - **Docker image on `oaklight/toolregistry-server:0.13.0`**: the image now builds on the server base image and the default command is `toolregistry-hub gateway --host=0.0.0.0 --port=8000`. Compose runs one `gateway` service instead of the Caddy plus three-backend stack; `docker/Caddyfile` is removed. The gateway serves `/openapi`, `/mcp`, `/sse` and the opt-in `/admin` on one port. Breaking: the old compose service names and the separate admin port are gone.

@@ -15,7 +15,7 @@
 
 ## File Management
 
-- **[File Operations](file_ops.md)** - File content manipulation (exact string replacement)
+- **[File Operations](file_ops.md)** - File content manipulation (read/edit/write, batch patch, chunked transfer, copy/move/delete; optional `filewright` extra)
 - **[File Reader](file_reader.md)** - Multi-format file reading (text, notebook, PDF)
 - **[File Search](file_search.md)** - File discovery (glob, grep, tree)
 - **[Path Info](path_info.md)** - Unified file/directory metadata query

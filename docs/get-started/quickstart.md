@@ -14,10 +14,11 @@ This page gets you from zero to working code in under a minute. For the full too
 
 Make sure you have [installed toolregistry-hub](installation.md) first.
 
-The bare install covers Calculator, DateTime, FileOps, FileSearch and Fetch.
-`BashTool` needs `pip install toolregistry-hub[bashtool]`, and web or academic
-search needs `pip install toolregistry-hub[polyseek]` (or `[academics]`; both
-are included in `toolregistry-hub[server]`).
+The bare install covers Calculator, DateTime, FileSearch and Fetch.
+`BashTool` needs `pip install toolregistry-hub[bashtool]`, `FileOps` needs
+`pip install toolregistry-hub[filewright]`, and web or academic search needs
+`pip install toolregistry-hub[polyseek]` (or `[academics]`; all are included
+in `toolregistry-hub[server]`).
 
 ## Try It
 

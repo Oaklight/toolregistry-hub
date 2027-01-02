@@ -10,8 +10,9 @@ author: Oaklight
 
 Pre-built Docker images are built on
 [`oaklight/toolregistry-server`](https://hub.docker.com/r/oaklight/toolregistry-server)
-and install the Hub with the `server` extra (including the `bashtool` and
-`polyseek` tool packages; `polyseek` provides web and academic search). One gateway process exposes OpenAPI, MCP
+and install the Hub with the `server` extra (including the `bashtool`,
+`filewright` and `polyseek` tool packages; `polyseek` provides web and
+academic search). One gateway process exposes OpenAPI, MCP
 streamable HTTP, MCP SSE and the opt-in admin panel on port 8000.
 
 ## Docker Files
