@@ -23,6 +23,22 @@ logger = logging.getLogger(__name__)
 # Safety caps
 _MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB for text files
 _MAX_LINES_DEFAULT = 2000
+
+
+def _cut_utf8(text: str, cap: int) -> str:
+    """Truncate *text* to at most *cap* UTF-8 bytes on a character boundary."""
+    raw = text.encode("utf-8")
+    if len(raw) <= cap:
+        return text
+    cut = raw[: max(cap, 0)]
+    while cut:
+        try:
+            return cut.decode("utf-8")
+        except UnicodeDecodeError:
+            cut = cut[:-1]
+    return ""
+
+
 _MAX_PDF_PAGES = 20
 
 # Image constants
@@ -52,23 +68,33 @@ class FileReader:
         path: str,
         offset: int = 1,
         limit: int | None = None,
+        max_bytes: int | None = None,
     ) -> str:
-        """Read a text file with line numbers.
+        """Read a text file with line numbers and paging metadata.
+
+        Returns at most ``limit`` lines (default 2000) starting at ``offset``.
+        ``max_bytes`` is a hard cap on the UTF-8 bytes of the full returned
+        payload (header included): lines are dropped from the end until the
+        payload fits, and the header reports the range, total line count and
+        ``use offset=N to read more`` continuation hint.
 
         Args:
             path: Path to file.
             offset: Starting line number (1-indexed). Defaults to 1.
-            limit: Maximum number of lines to read. Defaults to 2000.
+            limit: Maximum number of lines to read (>= 1). Defaults to 2000.
+            max_bytes: Optional hard UTF-8 byte cap on the returned string
+                (>= 1). When omitted the payload is bounded by ``limit`` only.
 
         Returns:
             File content with line numbers in ``"N | content"`` format.
-            Includes a metadata header with file path, total lines, and
-            the range actually read.
+            Includes a metadata header with file path, total lines, the range
+            actually read, and a continuation hint when more lines remain.
 
         Raises:
             FileNotFoundError: If the file does not exist.
             IsADirectoryError: If the path is a directory.
-            ValueError: If offset is less than 1.
+            ValueError: If offset/limit is less than 1, or max_bytes is not a
+                positive integer.
         """
         p = Path(path)
         if not p.exists():
@@ -77,12 +103,25 @@ class FileReader:
             raise IsADirectoryError(f"Path is a directory, not a file: {path}")
         if offset < 1:
             raise ValueError("offset must be >= 1")
+        if limit is not None and limit < 1:
+            raise ValueError("limit must be >= 1")
+        if max_bytes is not None and (
+            isinstance(max_bytes, bool)
+            or not isinstance(max_bytes, int)
+            or max_bytes < 1
+        ):
+            raise ValueError(f"max_bytes must be a positive integer, got {max_bytes!r}")
 
         effective_limit = limit if limit is not None else _MAX_LINES_DEFAULT
 
-        # Size guard
+        # Size guard for whole-file default reads; paged reads are allowed.
         file_size = p.stat().st_size
-        if file_size > _MAX_FILE_SIZE_BYTES:
+        if (
+            file_size > _MAX_FILE_SIZE_BYTES
+            and offset == 1
+            and limit is None
+            and max_bytes is None
+        ):
             return (
                 f"[File too large: {file_size:,} bytes "
                 f"(limit {_MAX_FILE_SIZE_BYTES:,}). "
@@ -97,18 +136,30 @@ class FileReader:
         end = min(start + effective_limit, total_lines)
         selected = all_lines[start:end]
 
-        # Build line-numbered output
-        width = len(str(end))
+        if max_bytes is None:
+            return FileReader._render_read_page(path, offset, total_lines, selected)
+        while True:
+            result = FileReader._render_read_page(path, offset, total_lines, selected)
+            if len(result.encode("utf-8")) <= max_bytes:
+                return result
+            if not selected:
+                return _cut_utf8(result, max_bytes)
+            selected = selected[:-1]
+
+    @staticmethod
+    def _render_read_page(
+        path: str, offset: int, total_lines: int, selected: list[str]
+    ) -> str:
+        """Render one numbered page with range/total/continuation header."""
+        end = offset - 1 + len(selected)
+        width = len(str(max(end, 1)))
         numbered = [
             f"{i + offset:>{width}} | {line}" for i, line in enumerate(selected)
         ]
-
-        # Metadata header
-        range_str = f"{offset}-{start + len(selected)}"
+        range_str = f"{offset}-{end}" if selected else "none"
         header = f"[{path}] lines {range_str} of {total_lines}"
         if end < total_lines:
             header += f" (use offset={end + 1} to read more)"
-
         return header + "\n" + "\n".join(numbered)
 
     @staticmethod
